@@ -4,40 +4,48 @@
   .scr { position: relative; height: 100%; overflow: hidden; background: #0B0B0E;
     --mt: 11vh; --mb: 15.5vh;                                   /* top bar & bottom dock heights */
     --mh: calc(100vh - var(--mt) - var(--mb));                  /* exact height strictly between the two bars */
-    --ar: 1.814; }                                              /* mindscapes2 native aspect ratio (updated on load) */
+    --ar: 1.814;                                                /* mindscape native aspect ratio (updated on load) */
+    --rw: calc((var(--mh) - 25.2vh) * 1.4252);                  /* rail width: ticket (494.4:346.9) + gap + weather fill the column height */
+    --hw: 1.15vw;                                               /* vertical hazard divider width */
+    --bw: .26vw; }                                              /* its black frame */
 
   /* ---------- middle workspace strictly between top bar and dock ---------- */
   .mid { position: absolute; top: var(--mt); bottom: var(--mb); left: 0; right: 0; z-index: 1; display: flex; align-items: stretch; overflow: hidden; background: #0B0B0E; }
 
-  /* unified ambient backdrop driven by the same mindscape artwork */
+  /* ambient backdrop: the current mindscape, heavily blurred, with fine dot + stripe texture */
   .amb { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
   .amb img { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; object-position: 35% 40%;
-    filter: blur(28px) saturate(1.28) brightness(.38); opacity: 0; transition: opacity 1s ease; }
+    filter: blur(28px) saturate(1.28) brightness(.36); opacity: 0; transition: opacity 1s ease; }
   .amb img.on { opacity: 1; }
   .amb::after { content: ""; position: absolute; inset: 0;
-    background: linear-gradient(90deg, rgba(10,10,14,.52) 0, rgba(10,10,14,.28) 38%, rgba(10,10,14,.12) 100%),
-                repeating-linear-gradient(-60deg, rgba(255,255,255,.018) 0 2px, transparent 2px 10px); }
+    background: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.3px) 0 0 / 1.1vh 1.1vh,
+                repeating-linear-gradient(-60deg, rgba(255,255,255,.02) 0 2px, transparent 2px 10px),
+                linear-gradient(90deg, rgba(10,10,14,.55) 0, rgba(10,10,14,.3) 40%, rgba(10,10,14,.15) 100%); }
 
-  /* ---------- left column: takes the remaining width after the height-sized mindscape ---------- */
-  .lcol { position: relative; z-index: 2; flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; padding: 1.6vh 1.8vw 1.8vh 2vw; overflow: visible; }
-  .rail { width: min(100%, 66vh); height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 1.8vh; }
+  /* ---------- left column: takes the remaining width left of the vertical hazard seam ---------- */
+  .lcol { position: relative; flex: 1; min-width: 0; height: 100%; z-index: 2;
+    display: flex; align-items: center; justify-content: center; padding: 1.6vh 1.6vw 1.8vh 1.8vw; }
+  .rail { width: min(100%, var(--rw)); height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 1.8vh; }
 
-  /* ---------- right main stage: exact height between bars -> width from native aspect ratio ---------- */
-  .stage { position: relative; z-index: 1; flex: none; height: 100%; width: min(72vw, calc(var(--mh) * var(--ar))); cursor: pointer; overflow: hidden;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, rgba(0,0,0,.6) 2.2%, #000 6.8%, #000 100%);
-    mask-image: linear-gradient(90deg, transparent 0, rgba(0,0,0,.6) 2.2%, #000 6.8%, #000 100%); }
+  /* ---------- vertical yellow-black hazard divider between left rail and full mindscape ---------- */
+  .seam { position: relative; flex: none; width: var(--hw); height: 100%; z-index: 3; pointer-events: none; background: #000; }
+  .seam::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--bw); right: var(--bw);
+    background: repeating-linear-gradient(-45deg, #D8FA00 0 1.05vh, #000 1.05vh 2.1vh); }
+
+  /* ---------- right stage: exact height between bars -> full uncropped mindscape by native aspect ratio ---------- */
+  .stage { position: relative; flex: none; height: 100%; width: min(70vw, calc(var(--mh) * var(--ar))); z-index: 1; cursor: pointer; overflow: hidden; background: #0B0B0E; }
   .stage img.ms { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; opacity: 0; transition: opacity 1s ease; }
   .stage img.ms.on { opacity: 1; }
   .stage .fb { position: absolute; inset: 0; }
   .stage .fb .zzz-media, .stage .fb svg { width: 100%; height: 100%; object-fit: cover; object-position: center; }
 
   /* ---------- top black status header ---------- */
-  .top { position: absolute; left: 0; right: 0; top: 0; height: 11vh; z-index: 5; display: flex; align-items: center; gap: 1.2vw; padding: 0 1.6vw;
-    background: rgba(9,9,12,.96); box-shadow: 0 .6vh 2.4vh rgba(0,0,0,.6); }
-  .top .zzz-round { width: max(32px, 8.4vh); height: max(32px, 8.4vh); }
-  .user { display: flex; align-items: center; gap: .9vw; height: 8.6vh; padding: 0 1.4vw 0 .5vh; background: #16161B; border: 2px solid #000; border-radius: 999px; box-shadow: inset 0 0 0 1px #2C2C33; }
+  .top { position: absolute; left: 0; right: 0; top: 0; height: var(--mt); z-index: 5; display: flex; align-items: center; gap: 1.2vw; padding: 0 1.6vw;
+    background: rgba(9,9,12,.97); box-shadow: 0 .6vh 2.4vh rgba(0,0,0,.6); }
+  .top .zzz-round { width: max(32px, 8.4vh); height: max(32px, 8.4vh); flex: none; }
+  .user { display: flex; align-items: center; gap: .9vw; height: 8.6vh; padding: 0 1.4vw 0 .5vh; background: #16161B; border: 2px solid #000; border-radius: 999px; box-shadow: inset 0 0 0 1px #2C2C33; flex: none; }
   .ava { width: 7.2vh; height: 7.2vh; min-width: 26px; min-height: 26px; border-radius: 50%; overflow: hidden; border: 2px solid #000; box-shadow: 0 0 0 2px #3A3A42; background: #222; flex: none; }
-  .ava .zzz-media, .ava svg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+  .ava .zzz-media, .ava svg { width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.06); }
   .uinfo { display: flex; flex-direction: column; gap: .7vh; min-width: 0; }
   .uname { font-family: var(--zzz-font-display); font-size: 3.5vh; line-height: 1; white-space: nowrap; }
   .xp { display: flex; align-items: center; gap: .5vw; }
@@ -53,8 +61,8 @@
   .xp.low .xpbar i { background: #FF4D00; animation: blink 1s ease-in-out infinite; }
   .xp.na .lv { color: var(--zzz-text-3); }
   @keyframes blink { 50% { opacity: .35; } }
-  .grow { flex: 1; }
-  .res { display: flex; gap: .8vw; cursor: pointer; }
+  .grow { flex: 1 1 0; min-width: 0; }
+  .res { display: flex; gap: .8vw; cursor: pointer; flex: none; }
   .pill { display: flex; align-items: center; gap: .5vw; height: 7vh; padding: 0 1.1vw 0 .5vh; background: #000; border-radius: 999px; border: 1px solid #2C2C33; transition: box-shadow .3s; }
   .pill .ic { width: 5.6vh; height: 5.6vh; min-width: 20px; min-height: 20px; border-radius: 50%; background: var(--c); border: 2px solid #000; box-shadow: 0 0 1.2vh var(--c);
     display: grid; place-items: center; color: #000; font: italic 2.2vh var(--zzz-font-display); }
@@ -63,10 +71,38 @@
   .pill.low { box-shadow: 0 0 0 2px var(--zzz-warn); }
   .pill.low .v { color: var(--zzz-warn); }
 
+  /* ---------- centre live capsule: AI task -> now playing -> standby ---------- */
+  /* class is .hud-live (not .live) so it never collides with the weather card's .wx.live data state */
+  .hud-live { flex: 0 1 auto; min-width: 0; max-width: 30vw; height: 6.4vh; padding: 0 1.6vw; display: flex; align-items: center; cursor: pointer;
+    background: #18181D; border: 2px solid #000; border-radius: 1vh; transform: skewX(-12deg);
+    box-shadow: inset 0 0 0 1px #303038, 0 .35vh 0 #000; transition: box-shadow .3s; }
+  .hud-live:active { transform: skewX(-12deg) translateY(1px); }
+  .hud-live > span { display: flex; align-items: center; gap: .7vw; min-width: 0; transform: skewX(12deg); white-space: nowrap;
+    font: 700 2.15vh var(--zzz-font-mono); letter-spacing: .06em; color: var(--zzz-text-2); }
+  .hud-live .dot { flex: none; width: 1.3vh; height: 1.3vh; border-radius: 50%; background: #55555E; }
+  .hud-live .who { color: var(--zzz-acid); flex: none; max-width: 12vw; overflow: hidden; text-overflow: ellipsis; }
+  .hud-live .sep { color: var(--zzz-text-3); flex: none; }
+  .hud-live .st { color: #fff; flex: none; }
+  .hud-live .st b { color: var(--zzz-acid); font-weight: 700; margin-left: .35em; }
+  .hud-live .ex { color: var(--zzz-text-3); font-family: var(--zzz-font-cjk); font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .hud-live .note { flex: none; width: 2.3vh; height: 2.3vh; display: none; }
+  .hud-live .tn { color: #fff; font-family: var(--zzz-font-cjk); font-weight: 900; letter-spacing: .04em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .hud-live.busy .dot { background: var(--zzz-acid); box-shadow: 0 0 1vh var(--zzz-acid); animation: pulse 1.4s ease-in-out infinite; }
+  .hud-live.waiting .dot { background: #FFB000; box-shadow: 0 0 1vh #FFB000; animation: pulse 1.4s ease-in-out infinite; }
+  .hud-live.waiting .who, .hud-live.waiting .st b { color: #FFB000; }
+  .hud-live.error .dot { background: #FF4D00; box-shadow: 0 0 1.1vh #FF4D00; animation: pulse .8s ease-in-out infinite; }
+  .hud-live.error .who, .hud-live.error .st b { color: #FF4D00; }
+  .hud-live.error { box-shadow: inset 0 0 0 1px #FF4D00, 0 .35vh 0 #000; }
+  .hud-live.music .note { display: block; }
+  .hud-live.music.playing .dot { background: var(--zzz-acid); box-shadow: 0 0 1vh var(--zzz-acid); animation: pulse 2s ease-in-out infinite; }
+  .hud-live.music:not(.playing) .tn { color: var(--zzz-text-2); }
+  .hud-live.idle .st { color: var(--zzz-text-2); }
+  @keyframes pulse { 50% { opacity: .35; transform: scale(.8); } }
+
   /* ---------- monthly check-in ticket (pixel-aligned to .rail width by compensating PNG transparent margins) ---------- */
   /* Measured 680x472 ticket PNG solid body: left 11.0%..83.7% (72.7% wide), top 13.8% (ears)..83.7% (bottom) */
-  .tk-crop { position: relative; z-index: 3; flex: none; width: 100%; aspect-ratio: 494.4 / 346.9; overflow: visible; }
-  .tk { position: absolute; left: -15.13%; top: -15.65%; width: 137.55%; height: 136.05%; container-type: inline-size; cursor: pointer; }
+  .tk-crop { position: relative; z-index: 3; flex: none; width: 100%; aspect-ratio: 494.4 / 346.9; overflow: visible; cursor: pointer; }
+  .tk { position: absolute; left: -15.13%; top: -15.65%; width: 137.55%; height: 136.05%; container-type: inline-size; pointer-events: none; }
   .tk > img, .tk > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .tk .date { position: absolute; left: 19.6%; top: 25.2%; width: 29.2%; height: 7.6%; display: flex; align-items: center; gap: .45em; overflow: hidden; white-space: nowrap;
     font-family: var(--zzz-font-mono); font-weight: 800; font-variant-numeric: tabular-nums; color: #fff; font-size: 1vw; font-size: 3.05cqw; letter-spacing: .02em; }
@@ -79,47 +115,68 @@
   .tk .side span { overflow: hidden; text-overflow: ellipsis; }
   .tk .side .wd { font-family: var(--zzz-font-cjk); font-weight: 900; }
 
-  /* ---------- weather companion card (exact same width as solid ticket body) ---------- */
+  /* ---------- pop-art weather card (exact same width as the solid ticket body) ---------- */
   .wx { position: relative; z-index: 3; flex: 0 1 22.5vh; min-height: 17vh; width: 100%;
-    display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto; column-gap: 1.1vw; align-items: center; padding: 1.3vh 1.3vw;
-    background: linear-gradient(180deg, rgba(24,24,30,.78), rgba(14,14,19,.86));
-    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-    border: .35vh solid rgba(0,0,0,.92); border-radius: 14px;
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 .8vh 2.4vh rgba(0,0,0,.45); overflow: hidden; }
-  .wx::before { content: ""; position: absolute; right: 0; top: 0; border-style: solid; border-width: 0 2.6vh 2.6vh 0; border-color: transparent var(--zzz-acid) transparent transparent; }
-  .wx::after { content: ""; position: absolute; left: 0; bottom: 0; width: 26%; height: .4vh; background: var(--zzz-acid); }
-  .wx .hd { grid-column: 1 / -1; display: flex; align-items: center; gap: .6vw; min-width: 0; font: 700 1.7vh var(--zzz-font-mono); letter-spacing: .14em; color: var(--zzz-text-3); white-space: nowrap; }
-  .wx .hd b { color: var(--zzz-text-2); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
-  .wx .hd i { width: .9vh; height: .9vh; border-radius: 50%; background: var(--zzz-text-3); flex: none; }
-  .wx.live .hd i { background: var(--zzz-acid); box-shadow: 0 0 .8vh var(--zzz-acid); }
-  .wx .ico { grid-row: 2 / 4; width: min(10.8vh, 8.2vw); height: min(10.8vh, 8.2vw); display: grid; place-items: center; border-radius: 50%; background: rgba(8,8,12,.75); border: .35vh solid #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
-  .wx .ico svg { width: 66%; height: 66%; }
-  .wx .main { display: flex; align-items: baseline; gap: .8vw; min-width: 0; white-space: nowrap; }
-  .wx .t { font: 800 6.8vh var(--zzz-font-mono); font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -.04em; color: #fff; }
-  .wx .t small { font-size: .42em; color: var(--zzz-acid); letter-spacing: 0; margin-left: .1em; vertical-align: .9em; }
-  .wx .c { font: 900 2.9vh var(--zzz-font-cjk); color: var(--zzz-text); overflow: hidden; text-overflow: ellipsis; }
-  .wx .sub2 { display: flex; gap: .9vw; min-width: 0; font: 700 1.9vh var(--zzz-font-mono); font-variant-numeric: tabular-nums; color: var(--zzz-text-2); white-space: nowrap; overflow: hidden; }
-  .wx .sub2 span { overflow: hidden; text-overflow: ellipsis; }
+    display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto; column-gap: 1.1vw; row-gap: .6vh; align-items: center;
+    padding: 1.2vh 3vw 1.4vh 1.2vw; background: #141418; border: 3px solid #000; border-radius: 8px; transform: none;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 4px 0 #000; overflow: hidden; }
+  .wx .tag { grid-column: 1 / -1; justify-self: start; max-width: 100%; margin: -1.2vh 0 0 -1.2vw; padding: .55vh 2.4vh .55vh 1.1vw;
+    background: var(--zzz-acid); color: #000; font: italic 900 1.95vh var(--zzz-font-cjk); letter-spacing: .02em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - 3.6vh * .21256) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 3.6vh * .21256) 100%, 0 100%); }
+  .wx .tag b { font-weight: 900; }
+  .wx .ico { grid-row: 2 / 4; width: min(10.4vh, 8vw); height: min(10.4vh, 8vw); display: grid; place-items: center; border-radius: 50%;
+    background: var(--zzz-acid); border: .45vh solid #000; box-shadow: 0 0 0 .3vh #2A2A30, inset 0 -.5vh 0 rgba(0,0,0,.14); }
+  .wx .ico svg { width: 70%; height: 70%; overflow: visible; }
+  .wx .main { display: flex; align-items: baseline; gap: .9vw; min-width: 0; white-space: nowrap; }
+  .wx .t { font: italic 7vh var(--zzz-font-display); font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -.02em; color: #fff;
+    text-shadow: .25vh .35vh 0 #000, -.1vh -.1vh 0 #000; }
+  .wx .t small { font-size: .42em; color: #fff; letter-spacing: 0; margin-left: .08em; vertical-align: .95em; }
+  .wx .c { font: 900 3vh var(--zzz-font-cjk); color: #fff; overflow: hidden; text-overflow: ellipsis; text-shadow: .2vh .25vh 0 #000; }
+  .wx .caps { display: flex; gap: .6vw; min-width: 0; }
+  .wx .cp { display: inline-flex; align-items: center; gap: .55vw; min-width: 0; height: 3.7vh; padding: 0 .95vw 0 .7vw; background: #1E1E24; border: 2px solid #000; border-radius: 999px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px #2C2C33; font: 700 1.85vh var(--zzz-font-mono); font-variant-numeric: tabular-nums; color: var(--zzz-text-2); white-space: nowrap; }
+  .wx .cp i { flex: none; width: .85vh; height: .85vh; border-radius: 50%; background: var(--zzz-acid); box-shadow: 0 0 0 1px #000; }
+  .wx .cp b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+  .wx .hz { position: absolute; right: .7vw; top: 1.4vh; bottom: 1.4vh; width: .95vw; border: 2px solid #000; border-radius: 2px; opacity: .55;
+    background: repeating-linear-gradient(-48deg, rgba(216,250,0,.7) 0 .7vh, #2A2A30 .7vh 1.4vh); }
   .wx:not(.live) .t { color: var(--zzz-text-3); }
   .wx:not(.live) .c { color: var(--zzz-text-2); font-size: 2.4vh; }
+  .wx:not(.live) .ico { background: #3A3A42; }
 
-  /* ---------- bottom translucent icon dock ---------- */
-  .dock { position: absolute; left: 0; right: 0; bottom: 0; height: 15.5vh; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 1.6vw;
-    background: rgba(8,8,11,.94); border-top: 1px solid rgba(255,255,255,.12); }
+  /* ---------- bottom dock: caption | skewed arcade keycaps | status + countdown ---------- */
+  .dock { position: absolute; left: 0; right: 0; bottom: 0; height: var(--mb); z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 1.4vw; padding: 0 1.8vw;
+    background: rgba(8,8,11,.96); border-top: 1px solid rgba(255,255,255,.12); }
   .dl { display: flex; align-items: center; gap: 1vw; min-width: 0; }
   .cap { display: flex; flex-direction: column; gap: .5vh; min-width: 0; padding-left: 1vw; border-left: .5vh solid var(--zzz-acid); transition: opacity 1.2s; }
   .cap.dim { opacity: .45; }
   .cap small { font: 1.8vh var(--zzz-font-mono); color: var(--zzz-text-3); letter-spacing: .16em; }
   .cap b { font-family: var(--zzz-font-display); font-weight: 400; font-size: 2.7vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dc { display: flex; align-items: center; gap: 1.2vw; }
-  .nb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7vh; min-width: 14vh; height: 13.5vh; padding: 0 1.4vw; border-radius: 12px; transition: color .15s, background .15s; }
-  .nb svg { width: 6.6vh; height: 6.6vh; min-width: 22px; min-height: 22px; stroke: currentColor; transition: filter .15s; }
-  .nb span { font-family: var(--zzz-font-cjk); font-weight: 900; font-size: 2.5vh; letter-spacing: .08em; }
-  .nb:active, .nb.on { color: var(--zzz-acid); background: rgba(216,250,0,.07); }
-  .nb:active svg, .nb.on svg { filter: drop-shadow(0 0 1.1vh rgba(216,250,0,.75)); }
-  .dsep { width: 1px; height: 7vh; background: rgba(255,255,255,.14); }
-  .dr { justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: .6vh; }
+  /* mindscape lock: holds the current picture (auto rotation paused) */
+  .lockb { flex: none; display: grid; place-items: center; width: 6.6vh; height: 6.6vh; min-width: 26px; min-height: 26px; padding: 0; cursor: pointer;
+    background: #1A1A1F; color: #fff; border: 2px solid #000; border-radius: 1.2vh; box-shadow: inset 0 0 0 1px #303038, 0 .35vh 0 #000;
+    transition: background .15s, color .15s, box-shadow .2s, transform .08s; }
+  .lockb svg { width: 56%; height: 56%; stroke: currentColor; }
+  .lockb .shut { display: none; }
+  .lockb.locked { background: var(--zzz-acid); color: #000; box-shadow: inset 0 .3vh 0 rgba(255,255,255,.45), 0 .35vh 0 #000, 0 0 1.8vh rgba(216,250,0,.55); }
+  .lockb.locked .open { display: none; }
+  .lockb.locked .shut { display: block; }
+  .lockb:active { transform: translateY(2px); box-shadow: inset 0 0 0 1px #303038, 0 .1vh 0 #000; }
+  #nextIn.lk b { color: var(--zzz-acid); }
+  .dc { display: flex; align-items: center; gap: 1.3vw; padding-bottom: 4px; }
+  .nb { display: flex; align-items: center; justify-content: center; min-width: 11.5vw; height: 8.2vh; padding: 0 1.6vw; border: 3px solid #000; border-radius: 1.2vh;
+    background: #202026; color: #fff; transform: skewX(-12deg); cursor: pointer;
+    box-shadow: inset 0 .35vh 0 rgba(255,255,255,.1), inset 0 0 0 1px #34343C, 0 4px 0 #000; transition: background .12s, color .12s, transform .08s, box-shadow .08s; }
+  .nb .in { display: flex; flex-direction: row; align-items: center; gap: .6vw; transform: skewX(12deg); }
+  .nb svg { flex: none; width: 4.2vh; height: 4.2vh; min-width: 16px; min-height: 16px; stroke: currentColor; }
+  .nb span { font-family: var(--zzz-font-cjk); font-weight: 900; font-size: 2.7vh; letter-spacing: .06em; white-space: nowrap; }
+  .nb.pri { background: var(--zzz-acid); color: #000; box-shadow: inset 0 .35vh 0 rgba(255,255,255,.45), 0 4px 0 #000, 0 0 2vh rgba(216,250,0,.25); }
+  .nb:active { transform: skewX(-12deg) translateY(2px); box-shadow: inset 0 .35vh 0 rgba(255,255,255,.1), 0 2px 0 #000; }
+  .nb:not(.pri):active, .nb.flash { background: var(--zzz-acid); color: #000; }
+  .dr { justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: .7vh; min-width: 0; }
   .dr .zzz-tag { font-size: 2vh; }
+  .cd { width: 11vw; height: .7vh; background: #1C1C22; border-radius: 99px; overflow: hidden; box-shadow: 0 0 0 1px #000, 0 0 0 2px #26262C; }
+  .cd i { display: block; height: 100%; width: 100%; background: var(--zzz-acid); box-shadow: 0 0 .8vh rgba(216,250,0,.7); border-radius: 99px; }
+  .cd i.run { transition: width 1s linear; }
 </style>
 <div class="scr zzz-crt" id="scr">
   <header class="top">
@@ -132,6 +189,8 @@
       </div>
     </div>
     <div class="grow"></div>
+    <button class="hud-live idle" id="live" aria-label="HDD 实时状态"><span id="liveIn"><i class="dot"></i><span class="st">HDD-SYS // STANDBY</span></span></button>
+    <div class="grow"></div>
     <div class="res" id="res"></div>
   </header>
 
@@ -143,7 +202,7 @@
 
     <aside class="lcol">
       <div class="rail">
-        <div class="tk-crop">
+        <div class="tk-crop" id="tkHit">
           <div class="tk" id="tk">
             <img id="tkImg" alt="">
             <div class="date" id="tkDate"><span id="dYmd">----.--.--</span><b id="dWd">---</b></div>
@@ -155,13 +214,16 @@
         </div>
 
         <div class="wx" id="wx">
-          <div class="hd"><i></i><span>WEATHER //</span><b id="wxCity">NEW ERIDU</b></div>
+          <div class="tag"><b id="wxCity">NEW ERIDU</b> // WEATHER</div>
           <div class="ico" id="wxIco"></div>
           <div class="main"><span class="t" id="wxT">--°</span><span class="c" id="wxC">等待天气同步</span></div>
-          <div class="sub2" id="wxS"><span>SIGNAL // STANDBY</span></div>
+          <div class="caps"><span class="cp"><i></i><b id="wxHL">— / —</b></span><span class="cp"><i></i><b id="wxHum">SIGNAL // STANDBY</b></span></div>
+          <i class="hz" aria-hidden="true"></i>
         </div>
       </div>
     </aside>
+
+    <i class="seam" aria-hidden="true"></i>
 
     <section class="stage" id="stage" aria-label="换一张影画">
       <div class="fb" id="fb"></div>
@@ -173,18 +235,22 @@
   <nav class="dock">
     <div class="dl">
       <div class="cap" id="cap"><small>MINDSCAPE //</small><b id="capName">—</b></div>
+      <button class="lockb" id="lockBtn" aria-label="锁定影画" aria-pressed="false">
+        <svg class="open" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="11" width="15" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 7.6-1.7"/><path d="M12 15v2.4"/></svg>
+        <svg class="shut" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="11" width="15" height="10" rx="2" fill="currentColor"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/><path d="M12 14.6v2.8" stroke="#D8FA00"/></svg>
+      </button>
     </div>
     <div class="dc" id="dc"></div>
-    <div class="dr"><span class="zzz-tag zzz-rec">HDD-SYS // <b>ONLINE</b></span><span class="zzz-tag" id="nextIn">NEXT --s</span></div>
+    <div class="dr"><span class="zzz-tag zzz-rec">HDD-SYS // <b>ONLINE</b></span><span class="zzz-tag" id="nextIn">NEXT --s</span><span class="cd"><i id="cdBar"></i></span></div>
   </nav>
 </div>
 <script>
   var H = ZZZ.cfg.home || {};
   var $ = function (id) { return document.getElementById(id); };
-  var SEC = Math.max(10, Number(H.mindscapeSeconds) || 60);
+  var SEC = Math.max(5, Number(H.mindscapeSeconds) || 15);
   var DISTRICT = H.district ? String(H.district).split('//')[0].trim() : 'NEW ERIDU';
   $('uname').textContent = H.operator || 'Zaughter';
-  ZZZ.media($('ava'), H.avatar || ['local-assets/agents/naigimi.jpg', 'local-assets/ui/avatar-eous.png', 'agents/gemini.svg'], function () {
+  ZZZ.media($('ava'), H.avatar || ['local-assets/ui/avatar-user.png', 'local-assets/agents/naigimi.jpg', 'local-assets/ui/avatar-eous.png', 'agents/gemini.svg'], function () {
     var d = ZZZ.el('div', null, String(H.operator || 'Z').charAt(0));
     d.style.cssText = 'width:100%;height:100%;display:grid;place-items:center;background:var(--zzz-gemini);color:#000;font:italic 3.6vh var(--zzz-font-display)';
     return d;
@@ -239,7 +305,7 @@
   // ------------------------------------------------------------------ mindscape stage
   var layers = [].slice.call(document.querySelectorAll('.stage img.ms'));
   var ambLayers = [].slice.call(document.querySelectorAll('.amb img'));
-  var front = 0, list = [], cur = -1, timer = null, nextAt = 0, capTimer = null;
+  var front = 0, list = [], cur = -1, timer = null, nextAt = 0, capTimer = null, locked = false;
   function nameOf(p) { return p.split('/').pop().replace(/\.\w+$/, '').replace(/^\d+\s*[-_·]\s*/, '').replace(/^Mindscape\s+/i, '').replace(/\s+Full$/i, ''); }
   function caption(t) {
     $('capName').textContent = t; $('cap').classList.remove('dim');
@@ -283,8 +349,25 @@
     var i;
     do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === cur);
     cur = i; show(i);
-    clearInterval(timer); timer = setInterval(shuffle, SEC * 1000); nextAt = Date.now() + SEC * 1000;
+    arm();
   }
+  // (re)start the auto-rotation from a full SEC cycle; while locked, no timer runs and the picture stays put
+  function arm() {
+    clearInterval(timer); timer = null;
+    if (!locked && list.length) { timer = setInterval(shuffle, SEC * 1000); nextAt = Date.now() + SEC * 1000; }
+    else nextAt = 0;
+    cdLast = -1;
+    countdown();
+  }
+  function setLock(v) {
+    locked = !!v;
+    var b = $('lockBtn');
+    b.classList.toggle('locked', locked);
+    b.setAttribute('aria-pressed', String(locked));
+    b.setAttribute('aria-label', locked ? '解锁影画' : '锁定影画');
+    arm();
+  }
+  $('lockBtn').onclick = function () { setLock(!locked); };
   function loadList() {
     ZZZ.api('/api/local-assets/mindscapes').then(function (r) {
       list = (r && r.files) || [];
@@ -331,9 +414,24 @@
   }
   ZZZ.api('/api/local-assets/tickets').then(function (r) { tkMap = (r && r.months) || null; }, function () {})
     .then(function () { loadTicket(new Date().getMonth() + 1); });
-  $('tk').onclick = function () { ZZZ.goto(ZZZ.page('work')); };
+  // the click target is the solid ticket body only, so the PNG's transparent margins never swallow stage taps
+  $('tkHit').onclick = function () { ZZZ.goto(ZZZ.page('work')); };
 
-  // ------------------------------------------------------------------ clock & date
+  // ------------------------------------------------------------------ clock, date & mindscape countdown
+  var cdLast = -1;
+  function countdown() {
+    var bar = $('cdBar'), lbl = $('nextIn');
+    lbl.classList.toggle('lk', locked);
+    if (locked) { bar.classList.remove('run'); bar.style.width = '100%'; lbl.innerHTML = '<b>LOCKED</b>'; cdLast = -1; return; }
+    if (!nextAt) { bar.classList.remove('run'); bar.style.width = '100%'; lbl.innerHTML = 'NEXT <b>' + SEC + 's</b>'; return; }
+    var left = Math.max(0, Math.round((nextAt - Date.now()) / 1000));
+    lbl.innerHTML = 'NEXT <b>' + left + 's</b>';
+    var f = ZZZ.clamp(left / SEC, 0, 1);
+    bar.classList.toggle('run', cdLast >= 0 && f <= cdLast); // animate the drain, snap back on refill
+    if (f > cdLast) void bar.offsetWidth;
+    bar.style.width = (f * 100).toFixed(2) + '%';
+    cdLast = f;
+  }
   function tick() {
     var d = new Date(), p = ZZZ.pad;
     $('dYmd').textContent = d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate());
@@ -342,21 +440,24 @@
     $('ss').textContent = ':' + p(d.getSeconds());
     $('sideA').textContent = WD_CN[d.getDay()] + ' · ' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
     $('sideB').textContent = DISTRICT;
-    if (nextAt) $('nextIn').innerHTML = 'NEXT <b>' + Math.max(0, Math.round((nextAt - Date.now()) / 1000)) + 's</b>';
+    countdown();
     if (tkMonth && d.getMonth() + 1 !== tkMonth) loadTicket(d.getMonth() + 1);
   }
   ZZZ.every(1000, tick);
 
   // ------------------------------------------------------------------ weather card
+  // pop-art icons: white fills + heavy black ink, drawn to sit on the acid medallion
+  var K = 'stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  var CLOUD = function (y) { return '<path d="M10 ' + (36 + y) + 'h26a8 8 0 0 0 0-16 11 11 0 0 0-21 3A6.5 6.5 0 0 0 10 ' + (36 + y) + 'z" fill="#fff" ' + K + '/>'; };
   var WI = {
-    sun: '<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round"><circle cx="24" cy="24" r="9" fill="#FFC21A" stroke="#000" stroke-width="2.5"/><g stroke="#FFC21A" stroke-width="3.2"><path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M37.4 10.6l-3.5 3.5M14.1 33.9l-3.5 3.5"/></g></svg>',
-    part: '<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round"><circle cx="18" cy="17" r="7.5" fill="#FFC21A" stroke="#000" stroke-width="2.4"/><g stroke="#FFC21A" stroke-width="2.8"><path d="M18 3v4M4 17h4M8 7l2.8 2.8M28 7l-2.8 2.8"/></g><path d="M15 38h22a7 7 0 0 0 0-14 10 10 0 0 0-19 2.5A6 6 0 0 0 15 38z" fill="#D9DCE3" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>',
-    cloud: '<svg viewBox="0 0 48 48" fill="none"><path d="M10 36h26a8 8 0 0 0 0-16 11 11 0 0 0-21 3A6.5 6.5 0 0 0 10 36z" fill="#C9CCD4" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 24a7 7 0 0 1 7-4" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>',
-    rain: '<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round"><path d="M10 29h26a8 8 0 0 0 0-16 11 11 0 0 0-21 3A6.5 6.5 0 0 0 10 29z" fill="#9EA3AE" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/><g stroke="#4CB8FF" stroke-width="3"><path d="M15 34l-2 6M24 34l-2 6M33 34l-2 6"/></g></svg>',
-    snow: '<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round"><path d="M10 28h26a8 8 0 0 0 0-16 11 11 0 0 0-21 3A6.5 6.5 0 0 0 10 28z" fill="#C9CCD4" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/><g fill="#fff" stroke="#000" stroke-width="1"><circle cx="15" cy="36" r="2.4"/><circle cx="24" cy="40" r="2.4"/><circle cx="33" cy="36" r="2.4"/></g></svg>',
-    storm: '<svg viewBox="0 0 48 48" fill="none"><path d="M10 28h26a8 8 0 0 0 0-16 11 11 0 0 0-21 3A6.5 6.5 0 0 0 10 28z" fill="#7E8390" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/><path d="M25 26l-6 10h5l-3 9 9-12h-5l3-7z" fill="#D8FA00" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/></svg>',
-    fog: '<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round"><path d="M12 26h24a7 7 0 0 0 0-14 10 10 0 0 0-19 2.5A6 6 0 0 0 12 26z" fill="#9EA3AE" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/><g stroke="#C9CCD4" stroke-width="3"><path d="M8 32h28M14 38h28M10 44h20"/></g></svg>',
-    none: '<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round"><path d="M10 34h26a8 8 0 0 0 0-16 11 11 0 0 0-21 3A6.5 6.5 0 0 0 10 34z" stroke="#5C5C64" stroke-width="2.6" stroke-dasharray="4 4" stroke-linejoin="round"/><path d="M21 24a3 3 0 1 1 4 2.8c-1 .5-1 1.2-1 2.2M24 32v.5" stroke="#5C5C64" stroke-width="2.6"/></svg>'
+    sun: '<svg viewBox="0 0 48 48" fill="none"><g stroke="#000" stroke-width="3.4" stroke-linecap="round"><path d="M24 3v6M24 39v6M3 24h6M39 24h6M9.2 9.2l4.2 4.2M34.6 34.6l4.2 4.2M38.8 9.2l-4.2 4.2M13.4 34.6l-4.2 4.2"/></g><circle cx="24" cy="24" r="10" fill="#fff" ' + K + '/><path d="M19 21a6 6 0 0 1 5-4" stroke="#000" stroke-width="2" stroke-linecap="round" opacity=".35"/></svg>',
+    part: '<svg viewBox="0 0 48 48" fill="none"><g stroke="#000" stroke-width="3" stroke-linecap="round"><path d="M17 3v4M3 17h4M7 7l2.8 2.8M27 7l-2.8 2.8"/></g><circle cx="17" cy="17" r="7.5" fill="#fff" ' + K + '/>' + CLOUD(2) + '</svg>',
+    cloud: '<svg viewBox="0 0 48 48" fill="none">' + CLOUD(0) + '<path d="M17 25a7 7 0 0 1 7-4.5" stroke="#000" stroke-width="2.2" stroke-linecap="round" opacity=".3"/></svg>',
+    rain: '<svg viewBox="0 0 48 48" fill="none">' + CLOUD(-7) + '<g stroke="#000" stroke-width="3.2" stroke-linecap="round"><path d="M15 35l-2 6M24 35l-2 6M33 35l-2 6"/></g></svg>',
+    snow: '<svg viewBox="0 0 48 48" fill="none">' + CLOUD(-8) + '<g fill="#fff" stroke="#000" stroke-width="2"><circle cx="15" cy="36" r="2.8"/><circle cx="24" cy="41" r="2.8"/><circle cx="33" cy="36" r="2.8"/></g></svg>',
+    storm: '<svg viewBox="0 0 48 48" fill="none">' + CLOUD(-8) + '<path d="M25 25l-6 10h5l-3 10 10-13h-5l3-7z" fill="#fff" stroke="#000" stroke-width="2.4" stroke-linejoin="round"/></svg>',
+    fog: '<svg viewBox="0 0 48 48" fill="none">' + CLOUD(-10) + '<g stroke="#000" stroke-width="3.2" stroke-linecap="round"><path d="M8 33h28M14 39h28M10 45h20"/></g></svg>',
+    none: '<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round"><path d="M10 34h26a8 8 0 0 0 0-16 11 11 0 0 0-21 3A6.5 6.5 0 0 0 10 34z" stroke="#111" stroke-width="2.8" stroke-dasharray="4 4" stroke-linejoin="round"/><path d="M21 24a3 3 0 1 1 4 2.8c-1 .5-1 1.2-1 2.2M24 32v.5" stroke="#111" stroke-width="2.8"/></svg>'
   };
   var WMO_CN = { 0: '晴', 1: '晴间多云', 2: '多云', 3: '阴', 45: '雾', 48: '雾凇', 51: '毛毛雨', 53: '毛毛雨', 55: '毛毛雨', 56: '冻雨', 57: '冻雨', 61: '小雨', 63: '中雨', 65: '大雨',
     66: '冻雨', 67: '冻雨', 71: '小雪', 73: '中雪', 75: '大雪', 77: '雪粒', 80: '阵雨', 81: '阵雨', 82: '强阵雨', 85: '阵雪', 86: '阵雪', 95: '雷阵雨', 96: '雷阵雨', 99: '雷阵雨' };
@@ -383,7 +484,7 @@
     if (!w || typeof w !== 'object') {
       wx.classList.remove('live');
       $('wxIco').innerHTML = WI.none; $('wxT').innerHTML = '--°'; $('wxC').textContent = '等待天气同步';
-      $('wxCity').textContent = DISTRICT; $('wxS').innerHTML = '<span>SIGNAL // STANDBY</span>';
+      $('wxCity').textContent = DISTRICT; $('wxHL').textContent = '— / —'; $('wxHum').textContent = 'SIGNAL // STANDBY';
       return;
     }
     var c = w.current || w.now || {}, dl = w.daily || {}, today = (Array.isArray(w.forecast) && w.forecast[0]) || {};
@@ -394,6 +495,7 @@
     var hum = deg(first(w.humidity, c.humidity, c.relative_humidity_2m));
     var hi = deg(first(w.high, w.tempMax, w.max, w.temp_max, today.high, today.max, dl.temperature_2m_max && dl.temperature_2m_max[0]));
     var lo = deg(first(w.low, w.tempMin, w.min, w.temp_min, today.low, today.min, dl.temperature_2m_min && dl.temperature_2m_min[0]));
+    var wind = deg(first(w.wind, w.windSpeed, w.wind_speed, c.wind, c.windSpeed, c.wind_speed, c.wind_speed_10m));
     var city = first(w.city, w.location, w.place, w.name, typeof w.district === 'string' ? w.district : null);
     var tn = deg(t);
     wx.classList.toggle('live', tn != null || !!desc);
@@ -401,11 +503,8 @@
     $('wxT').replaceChildren(document.createTextNode(tn != null ? tn : (t != null ? String(t).slice(0, 6) : '--')), ZZZ.el('small', null, '°C'));
     $('wxC').textContent = desc || '—';
     $('wxCity').textContent = city ? String(city).toUpperCase() : DISTRICT;
-    var s = [];
-    if (hi != null || lo != null) s.push((hi != null ? hi : '--') + '° / ' + (lo != null ? lo : '--') + '°');
-    if (hum != null) s.push('湿度 ' + hum + '%');
-    if (!s.length) s.push(DISTRICT);
-    $('wxS').replaceChildren.apply($('wxS'), s.map(function (x) { return ZZZ.el('span', null, x); }));
+    $('wxHL').textContent = hi != null || lo != null ? (hi != null ? hi + '°' : '—') + ' / ' + (lo != null ? lo + '°' : '—') : '— / —';
+    $('wxHum').textContent = hum != null ? '湿度 ' + hum + '%' : wind != null ? '风速 ' + wind + 'km/h' : DISTRICT;
   }
   renderWeather(null);
   ZZZ.on('weather', renderWeather);
@@ -429,23 +528,97 @@
     });
   });
 
-  // ------------------------------------------------------------------ dock
+  // ------------------------------------------------------------------ live capsule: AI task > now playing > standby
+  // Same merge as the work page: work.sessions + a fresh pushed stage (zzz-task-<key|provider>), stale pushes dropped.
+  var W = ZZZ.cfg.work || {}, PREFIX = W.pushPrefix || 'zzz-task-', STALE = (W.staleMinutes || 30) * 60e3;
+  var work = null, push = null, music = null, liveMode = 'idle';
+  function taskOf(a) {
+    var now = Date.now();
+    var ss = ((work && work.sessions) || []).filter(function (s) { return a.tools.indexOf(s.tool) >= 0; });
+    var rank = { waiting: 3, busy: 2, shell: 2, idle: 0 };
+    ss.sort(function (x, y) { return (rank[y.status] || 1) - (rank[x.status] || 1) || (y.since || 0) - (x.since || 0); });
+    var s = ss[0] || null;
+    var p = ZZZ.pushed(push, PREFIX + a.key) || ZZZ.pushed(push, PREFIX + a.provider);
+    if (p && p.at && now - p.at > STALE) p = null;
+    var info = { state: 'idle', stage: '', step: null, total: null };
+    if (s) {
+      info.state = s.status === 'waiting' ? 'waiting' : (s.status === 'busy' || s.status === 'shell') ? 'busy' : 'idle';
+      info.stage = s.status === 'waiting' && s.waitingFor ? s.waitingFor : (s.project || s.name || '');
+      if (s.outcome === 'failed') info.state = 'error';
+    }
+    if (p) {
+      var lvl = String(p.level || '').toLowerCase(), v = String(p.value == null ? '' : p.value);
+      info.stage = v || info.stage;
+      info.step = isFinite(p.step) ? Number(p.step) : null;
+      info.total = isFinite(p.total) ? Number(p.total) : null;
+      if (info.total == null && isFinite(p.progress)) { var pr = Number(p.progress); info.step = Math.round(pr <= 1 ? pr * 100 : pr); info.total = 100; info.isPct = true; }
+      if (lvl === 'error' || /fail|error|失败|报错/i.test(v)) info.state = 'error';
+      else if (lvl === 'waiting' || lvl === 'warn' || /等待|审查|review/i.test(v)) info.state = 'waiting';
+      else if (lvl === 'ok' || lvl === 'done' || /完成|done|passed/i.test(v)) info.state = info.state === 'busy' ? 'busy' : 'idle';
+      else info.state = 'busy';
+    }
+    return info;
+  }
+  var NOTE = '<svg class="note" viewBox="0 0 24 24" fill="none" stroke="#D8FA00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="#D8FA00"/><circle cx="17.5" cy="16" r="2.5" fill="#D8FA00"/></svg>';
+  var WORD = { busy: 'RUNNING', waiting: 'WAITING', error: 'ERROR' };
+  function renderLive() {
+    var pick = null, order = { error: 3, waiting: 2, busy: 1 };
+    ZZZ.AGENTS.forEach(function (a) {
+      var i = taskOf(a);
+      if (order[i.state] && (!pick || order[i.state] > order[pick.info.state])) pick = { a: a, info: i };
+    });
+    var box = $('live'), inner = $('liveIn'), trk = music && music.current;
+    inner.replaceChildren();
+    if (pick) {
+      var i = pick.info, st = ZZZ.el('span', 'st', WORD[i.state]);
+      if (i.total != null && i.total > 0 && i.step != null) st.appendChild(ZZZ.el('b', null, i.isPct ? i.step + '%' : i.step + '/' + i.total));
+      inner.append(ZZZ.el('i', 'dot'), ZZZ.el('span', 'who', ZZZ.agentCfg(pick.a).label.toUpperCase()), ZZZ.el('span', 'sep', '·'), st);
+      if (i.stage) inner.append(ZZZ.el('span', 'sep', '｜'), ZZZ.el('span', 'ex', i.stage));
+      liveMode = 'work'; box.className = 'hud-live ' + i.state;
+    } else if (trk && trk.name) {
+      inner.append(ZZZ.el('i', 'dot'));
+      inner.insertAdjacentHTML('beforeend', NOTE);
+      inner.append(ZZZ.el('span', 'tn', (trk.artist ? trk.artist + ' · ' : '') + trk.name));
+      liveMode = 'music'; box.className = 'hud-live music' + (music.playing ? ' playing' : '');
+    } else {
+      inner.append(ZZZ.el('i', 'dot'), ZZZ.el('span', 'st', 'HDD-SYS // STANDBY'));
+      liveMode = 'idle'; box.className = 'hud-live idle';
+    }
+  }
+  $('live').onclick = function () {
+    if (liveMode === 'work') ZZZ.goto(ZZZ.page('work'));
+    else if (liveMode === 'music') ZZZ.goto(ZZZ.page('music'));
+  };
+  function pollMusic() {
+    ZZZ.api('/music/state').then(function (s) { music = s && typeof s === 'object' ? s : null; renderLive(); },
+      function () { if (music) { music = null; renderLive(); } });
+  }
+  ZZZ.on('work', function (w) { work = w; renderLive(); });
+  ZZZ.on('push', function (p) { push = p; renderLive(); });
+  renderLive();
+  ZZZ.every(10000, pollMusic);
+  setInterval(renderLive, 30000); // drop stale pushes even when nothing new arrives
+
+  // ------------------------------------------------------------------ dock keycaps
   var ICON = {
-    art: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><path d="M16 7.2l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/></svg>',
-    quotas: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M21.5 10.5v3"/><path d="M12 8.6l-3 4h3.2l-1.4 3"/></svg>',
-    music: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5" stroke-linecap="round"/></svg>',
-    work: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M9 3h6v4H9zM8 12h8M8 16h5"/></svg>'
+    art: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6" fill="currentColor"/></svg>',
+    quotas: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M21.5 10.5v3"/><path d="M12 8.6l-3 4h3.2l-1.4 3"/></svg>',
+    music: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5" stroke-linecap="round"/></svg>',
+    work: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M9 3h6v4H9zM8 12h8M8 16h5"/></svg>'
   };
   var items = [
-    { ic: 'art', cn: '换影画', fn: nextArt },
+    { ic: 'art', cn: '换影画', fn: nextArt, pri: true },
     { ic: 'quotas', cn: '能量槽', page: 'quotas' },
     { ic: 'music', cn: '音像店', page: 'music' },
     { ic: 'work', cn: '委托', page: 'work' }
   ];
-  items.forEach(function (it, i) {
-    if (i === 1) $('dc').appendChild(ZZZ.el('i', 'dsep'));
-    var b = ZZZ.el('button', 'nb'); b.innerHTML = ICON[it.ic]; b.appendChild(ZZZ.el('span', null, it.cn));
-    b.onclick = it.fn || function () { ZZZ.goto(ZZZ.page(it.page)); };
+  items.forEach(function (it) {
+    var b = ZZZ.el('button', 'nb' + (it.pri ? ' pri' : '')), inn = ZZZ.el('span', 'in');
+    inn.innerHTML = ICON[it.ic]; inn.appendChild(ZZZ.el('span', null, it.cn)); b.appendChild(inn);
+    b.onclick = function () {
+      if (!it.pri) { b.classList.add('flash'); setTimeout(function () { b.classList.remove('flash'); }, 220); }
+      (it.fn || function () { ZZZ.goto(ZZZ.page(it.page)); })();
+    };
     $('dc').appendChild(b);
   });
 </script>

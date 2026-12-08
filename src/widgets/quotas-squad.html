@@ -1,141 +1,270 @@
 <!--ZZZ:HEAD-->
 <style>
   body { background: var(--zzz-bg); }
-  .stage { height: 100%; display: grid; grid-template-rows: 8.5vh auto 1fr 7.5vh; background: #0B0B0D; }
+  .stage { height: 100%; display: grid; grid-template-rows: 12vh 1fr; background: #0B0B0E; }
   .unsk { transform: skewX(var(--zzz-unskew)); }
+  @keyframes pulse { 50% { opacity: .6; } }
 
-  /* ---------- top slim bar ---------- */
-  .bar { display: flex; align-items: center; gap: 1.2vw; padding: 0 1.8vw; background: #060608; border-bottom: 2px solid #000; box-shadow: 0 1px 0 #1d1d22; z-index: 2; }
-  .bar .zzz-round { width: max(30px, 6.8vh); height: max(30px, 6.8vh); }
-  .bar .zzz-pill { font-size: 3vh; height: 5.4vh; padding: 0 1.4vw; box-shadow: inset 0 -.5vh 0 var(--zzz-acid); }
-  .bar .grow { flex: 1; }
-  .bar .zzz-tag { font-size: 2.1vh; }
-  .legend { display: flex; align-items: center; gap: 1vw; font: 700 2vh var(--zzz-font-mono); color: var(--zzz-text-2); letter-spacing: .08em; }
-  .legend i { display: inline-block; width: 3.4vh; height: 1.3vh; margin-right: .4vw; transform: skewX(var(--zzz-skew)); border: 1px solid #000; vertical-align: middle; }
-  .legend .h i { background: linear-gradient(90deg, #6CFF00, var(--zzz-hp-end)); }
-  .legend .e i { background: linear-gradient(90deg, var(--zzz-energy-1), var(--zzz-energy-2)); }
+  /* ---------- slim header: combat HUD hugging the left edge + one-line status on the right ---------- */
+  .top { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 2vw; min-width: 0;
+    padding: 0 2.4vw 0 2.2vw; background: #09090C; border-bottom: 2px solid #000; box-shadow: 0 1px 0 #1E1E24; }
+  .stat { flex: none; display: flex; align-items: center; gap: .9vw; white-space: nowrap;
+    font: 700 2vh var(--zzz-font-mono); letter-spacing: .1em; color: var(--zzz-text-2); }
+  .stat .sq { color: var(--zzz-acid); }
+  .stat .dot { width: 1.1vh; height: 1.1vh; border-radius: 50%; background: #FF8A00; box-shadow: 0 0 .9vh #FF8A00; animation: zzz-blink 1.4s steps(2) infinite; }
+  .stat .tm { color: #fff; font-weight: 800; font-variant-numeric: tabular-nums; }
 
-  /* ---------- combat HUD (lead + two teammates) ---------- */
-  /* One continuous pure-black skewed bar (lead + 2 teammates) drawn as an SVG on a 1000×100 grid;
-     portraits are HTML parallelograms laid over it at the same coordinates. */
-  .hudwrap { padding: 1.6vh 2.4vw .4vh 2.4vw; min-height: 0; }
-  .hud { position: relative; width: 100%; aspect-ratio: 10 / 1; container-type: inline-size; }
-  .hud > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 .5vh .8vh rgba(0,0,0,.6)); }
-  .hud .hpfill, .hud .enfill { transition: width .8s var(--zzz-ease); }
-  .hud .ag.lowhp .hpfill { fill: #FF4D00; animation: pulse 1s ease-in-out infinite; }
-  .hud .ag.lowen .enfill { fill: url(#gEnLow); }
-  .hud .hg { fill: #E81828; transition: fill .3s; }
-  .hud .ag.weak .hg { fill: #686872; }
-  .hud .ag.off { opacity: .35; }
-  @keyframes pulse { 50% { opacity: .55; } }
-  .pf { position: absolute; overflow: hidden; background: #15151A; }
-  .pf .zzz-media, .pf svg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; }
-  .pf.off { filter: grayscale(1) brightness(.5); }
-  /* lead readout on the lower black lip (like "583 / 603") */
-  .lr { position: absolute; left: 21.4%; top: 49%; height: 36%; width: 15.4%; display: flex; align-items: center; gap: .7cqw; white-space: nowrap; overflow: hidden;
-    font-family: var(--zzz-font-display); font-style: italic; color: #fff; font-variant-numeric: tabular-nums; }
-  .lr b { font-weight: 400; font-size: 2.5cqw; line-height: 1; letter-spacing: -.02em; }
-  .lr b small { font-size: .55em; margin-left: .05em; }
-  .lr span { font: italic 800 1.25cqw var(--zzz-font-mono); color: #D6D6DC; }
-  .lr.low b { color: var(--zzz-warn); }
-  /* compact sub-readouts under the slim right part of the bar */
-  .rd { position: absolute; top: 63%; height: 29%; display: flex; align-items: center; padding: 0 .8cqw; transform: skewX(-18deg); min-width: 0;
-    background: #121216; border: 2px solid #000; border-left: .4cqw solid var(--c); border-radius: .5cqw; box-shadow: inset 0 0 0 1px #2C2C33; }
-  .rd .in { transform: skewX(18deg); display: flex; align-items: baseline; gap: .55cqw; min-width: 0; white-space: nowrap; overflow: hidden;
-    font: 700 .95cqw var(--zzz-font-mono); font-variant-numeric: tabular-nums; color: var(--zzz-text-2); }
-  .rd .in b { color: var(--c); font-weight: 800; }
-  .rd .in em { font-style: normal; font-weight: 800; color: #fff; }
-  .rd .in em.h { color: #B6FF3A; }
-  .rd .in em.e { color: #B9A8FF; }
-  .rd .in em.low { color: var(--zzz-warn); }
-  .rd .in i { font-style: normal; color: #4A4A52; }
-  .rd .in .er { color: var(--zzz-warn); font-weight: 800; }
-  .rd.off { opacity: .5; }
-  .gauge { position: relative; background: #050506; border: .35vh solid #000; box-shadow: inset 0 0 0 1px #2E2E34; border-radius: 99px; overflow: hidden; }
-  .gauge .fill { position: absolute; inset: 0 auto 0 0; width: 0; transition: width .8s var(--zzz-ease); background: linear-gradient(90deg, #55B2FF, #8D7CFF, #D95BFF); }
+  /* ---------- combat team HUD (04ca6c5): emblem + lead (portrait, stepped HP, energy, HP readout) + two teammates ----------
+     The whole bar is one skewed layer (.sk) on a 1050 × 84 unit grid; --u is one unit. Positions come from LAY in the
+     script, in un-skewed units, so every part shares the same slant. Portraits and the hourglass are counter-skewed.
+     The skew pivots on the bottom edge, so the slant leans right at the top and the left edge never clips. */
+  .hudwrap { flex: none; width: min(56vw, 9.2vh * 1050 / 84); }
+  .hud { position: relative; width: 100%; aspect-ratio: 1050 / 84; container-type: inline-size; --sk: 25deg; --u: calc(100cqw / 1050);
+    filter: drop-shadow(0 .6vh .8vh rgba(0,0,0,.55)); }
+  .sk { position: absolute; inset: 0; transform: skewX(calc(var(--sk) * -1)); transform-origin: 0 100%; }
+  .sk > *, .unit > * { position: absolute; }
+  .sk > .unit { display: contents; }
 
-  /* ---------- squad select: three skewed character cards on filmstrip ---------- */
-  .squad { position: relative; overflow: hidden; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.8vw; padding: 1.4vh 10.2vw 2.4vh 3vw; background: #0D0D10; }
-  .film { position: absolute; left: -15%; right: -15%; top: -40%; bottom: -40%; transform: rotate(-14deg); display: flex; flex-direction: column; justify-content: space-evenly; pointer-events: none; }
+  /* black stepped frame: tall lip on the left (under the readout), slim long band on the right */
+  .fr svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+  /* pause emblem: flat grey tile with two black bars, sharing the bar's slant (tap = back to Home) */
+  .emb { background: #66666B; border-radius: calc(var(--u) * 5); overflow: hidden; cursor: pointer; box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(0,0,0,.35); }
+  .emb i { position: absolute; top: 18%; bottom: 18%; width: 15%; border-radius: calc(var(--u) * 1.5); background: #050506; }
+  .emb i:nth-child(1) { left: 27%; }
+  .emb i:nth-child(2) { left: 58%; }
+  .emb:active { background: #7A7A80; }
+
+  /* portraits (parallelogram tiles; the picture inside is un-skewed and over-wide so it fills the slanted corners) */
+  .pt { overflow: hidden; border-radius: calc(var(--u) * 4); cursor: pointer;
+    background: linear-gradient(100deg, #26262B 10%, #5A5A61 60%, #8C8C93); box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(255,255,255,.08); }
+  .pt .art { position: absolute; top: 0; bottom: 0; left: -24%; right: -24%; transform: skewX(var(--sk)); }
+  .pt .art .zzz-media, .pt .art svg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+  .pt.lead { cursor: default; }
+  .pt.lead::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,5,6,.55), transparent 45%); pointer-events: none; }
+  .pt.off .art { filter: grayscale(1) brightness(.45); }
+  .pt.swap { animation: swap .45s var(--zzz-ease); }
+  @keyframes swap { 0% { filter: brightness(2.4) saturate(0); } 100% { filter: none; } }
+  .pt:not(.lead):active { transform: translateY(calc(var(--u) * 2)); }
+
+  /* HP: dark track, white damage trail that catches up late, gradient fill painted against the full bar width */
+  .seg { overflow: hidden; background: #2A2A2F; border-radius: calc(var(--u) * 3.5); }
+  .seg.ell { border-radius: calc(var(--u) * 4);
+    clip-path: polygon(0 0, 100% 0, 100% calc(var(--u) * (var(--th) - 3)), calc(100% - var(--u) * 1) calc(var(--u) * (var(--th) - .8)),
+      calc(100% - var(--u) * 3) calc(var(--u) * var(--th)), calc(var(--u) * var(--tw)) calc(var(--u) * var(--th)), calc(var(--u) * (var(--tw) - 4)) 100%, 0 100%); }
+  .seg .lag, .seg .fill { position: absolute; left: 0; top: 0; bottom: 0; }
+  .seg .lag { background: #F4F4F6; transition: width 1s var(--zzz-ease) .35s; }
+  .seg .fill { background: linear-gradient(90deg, #22F03A, #5CFF10 38%, #A8FF00 70%, #E4FF00) 0 0 / calc(var(--u) * var(--W)) 100% no-repeat;
+    transition: width .5s var(--zzz-ease); box-shadow: inset 0 calc(var(--u) * 1.6) 0 rgba(255,255,255,.28); }
+  .unit.low .seg .fill { background-image: linear-gradient(90deg, #FF2A1C, #FF6A00 60%, #FFB000); animation: pulse 1s ease-in-out infinite; }
+
+  /* energy: grey until it crosses the hourglass threshold, then pink → violet */
+  .en { overflow: hidden; background: #38383E; border-radius: 99px; }
+  .en .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; transition: width .6s var(--zzz-ease), background .3s;
+    background: linear-gradient(90deg, #6E6E75, #8A8A91); }
+  .unit.ready .en .fill { background: linear-gradient(90deg, #FF2F86, #F23CB0 55%, #B44CFF); box-shadow: 0 0 calc(var(--u) * 4) rgba(255,60,170,.55); }
+  .hg { z-index: 2; transform: skewX(var(--sk)); }
+  .hg svg { display: block; width: 100%; height: 100%; }
+  .unit.off .hg path { fill: #55555C; }
+
+  /* lead readout on the tall black lip ("2711 / 2991" style); the skew of .sk gives the italic */
+  .num { display: flex; align-items: center; gap: calc(var(--u) * 4); white-space: nowrap; transform-origin: 0 50%; transform: scaleX(.9);
+    font: 400 calc(var(--u) * 23) / 1 var(--zzz-font-display); letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+    filter: drop-shadow(0 calc(var(--u) * 1.4) 0 #000); }
+  .num b, .num i { font-style: normal; font-weight: 400; color: transparent; -webkit-background-clip: text; background-clip: text;
+    background-image: linear-gradient(180deg, #FFFFFF 0, #FFFFFF 50%, #CDD1D8 54%, #A9AEB7 78%, #8D929C 100%); }
+  .num i { font-size: .82em; }
+  .num.low b { background-image: linear-gradient(180deg, #FFD9C8 0, #FF8A5C 50%, #FF4D00 54%, #C43A00 100%); }
+
+  /* ---------- main area: dot matrix + diagonal filmstrips; 3 cards (left) + tactical sidebar (right) ---------- */
+  .main { position: relative; min-height: 0; overflow: hidden; display: grid; grid-template-columns: 73fr 27fr;
+    background: radial-gradient(circle, #1A1A21 1px, transparent 1.4px) 0 0 / 1.8vh 1.8vh, #0B0B0E; }
+  .film { position: absolute; z-index: 0; left: -15%; right: -15%; top: -40%; bottom: -40%; transform: rotate(-14deg); display: flex; flex-direction: column; justify-content: space-evenly; pointer-events: none; opacity: .75; }
   .film i { display: block; height: 14vh; border-top: 2px solid #000; border-bottom: 2px solid #000;
     background:
-      repeating-linear-gradient(90deg, #26262D 0 2.2vh, transparent 2.2vh 4.6vh) 0 1.3vh / 100% 1.7vh no-repeat,
-      repeating-linear-gradient(90deg, #26262D 0 2.2vh, transparent 2.2vh 4.6vh) 0 calc(100% - 1.3vh) / 100% 1.7vh no-repeat,
-      #131317; }
-  .card { position: relative; min-height: 0; transform: skewX(var(--zzz-skew)); border: .5vh solid #000; border-radius: 12px; overflow: hidden; cursor: pointer;
-    background: radial-gradient(55% 55% at 50% 38%, var(--aura), transparent 72%), #101014;
-    box-shadow: .9vh .9vh 0 #000, inset 0 0 0 2px var(--c); transition: transform .12s var(--zzz-ease); }
+      repeating-linear-gradient(90deg, #24242B 0 2.2vh, transparent 2.2vh 4.6vh) 0 1.3vh / 100% 1.7vh no-repeat,
+      repeating-linear-gradient(90deg, #24242B 0 2.2vh, transparent 2.2vh 4.6vh) 0 calc(100% - 1.3vh) / 100% 1.7vh no-repeat,
+      #111115; }
+  .gauge { position: relative; background: #050506; border: 2px solid #000; box-shadow: inset 0 0 0 1px #2E2E34; border-radius: 99px; overflow: hidden; }
+  .gauge .fill { position: absolute; inset: 0 auto 0 0; width: 0; transition: width .8s var(--zzz-ease); background: linear-gradient(90deg, #B44CFF, #F23CB0 60%, #FF2F86); }
+
+  /* left: the bottom-left corner of a -12° card leans ~9vh outwards, hence the wider left padding */
+  .squad { position: relative; z-index: 1; min-height: 0; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5vw;
+    padding: 2vh 1.2vw 2.4vh max(3vw, 10vh); }
+  .card { position: relative; min-height: 0; transform: skewX(var(--zzz-skew)); border: .45vh solid #000; border-radius: 12px; overflow: hidden; cursor: pointer;
+    background: radial-gradient(60% 50% at 50% 36%, var(--aura), transparent 72%), #15151A;
+    box-shadow: .9vh .9vh 0 #000, inset 0 0 0 2px #2B2B32; transition: transform .12s var(--zzz-ease), box-shadow .3s; }
   .card:active { transform: skewX(var(--zzz-skew)) translateY(.6vh); }
   .card .art { position: absolute; top: 0; bottom: 0; left: -22%; right: -22%; transform: skewX(var(--zzz-unskew)); }
-  .card .art .zzz-media, .card .art svg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; mix-blend-mode: lighten; }
-  .card .lvl { position: absolute; left: 1.4vw; bottom: 11.2vh; display: flex; align-items: center; gap: .6vw; }
-  .orb { width: 6.4vh; height: 6.4vh; border-radius: 50%; display: grid; place-items: center; border: .4vh solid #000;
+  .card .art .zzz-media, .card .art svg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; mix-blend-mode: lighten; }
+  .card .lvl { position: absolute; left: 1.5vw; bottom: 10.2vh; z-index: 2; display: flex; align-items: center; gap: .6vw; }
+  .orb { flex: none; width: 5.8vh; height: 5.8vh; border-radius: 50%; display: grid; place-items: center; border: .4vh solid #000;
     background: radial-gradient(circle at 35% 30%, #FFC08A, #FF6A00 58%, #B83A00); box-shadow: 0 0 1.6vh rgba(255,106,0,.6); }
   .orb svg { width: 58%; height: 58%; }
-  .lvtag { display: flex; flex-direction: column; gap: .4vh; }
-  .lvtag b { background: #000; color: #fff; padding: .2vh .7vw; border-radius: 6px; font: 800 2.6vh var(--zzz-font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .lvtag .zzz-pill { font-size: 2vh; padding: .05em .7em; align-self: flex-start; }
-  .plate { position: absolute; left: 0; right: 0; bottom: 0; height: 9.6vh; display: flex; align-items: center; gap: .7vw; padding: 0 1.4vw 0 1.6vw;
-    background: linear-gradient(0deg, #000 35%, rgba(0,0,0,.65)); border-top: .4vh solid var(--c); }
-  .plate .no { font: 800 3.6vh var(--zzz-font-mono); color: var(--c); line-height: 1; }
-  .plate .nm { flex: 1; min-width: 0; font-family: var(--zzz-font-display); font-style: italic; font-size: 2.8vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wk { display: flex; flex-direction: column; align-items: flex-end; gap: .5vh; font: 700 1.8vh var(--zzz-font-mono); color: #A9A0FF; }
-  .wk .gauge { width: 5.4vw; height: 1.2vh; border-width: 2px; }
-  .card.last .plate { padding-right: 1.6vw; }
-  .card.low { box-shadow: .9vh .9vh 0 #000, inset 0 0 0 3px var(--zzz-warn); }
+  .lvtag { display: flex; flex-direction: column; align-items: flex-start; gap: .5vh; }
+  .lvtag b { background: #000; color: #fff; padding: .2vh .8vw; border-radius: 99px; box-shadow: inset 0 0 0 1px #2E2E34;
+    font: 800 2.2vh var(--zzz-font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lvtag .zzz-pill { font: italic 900 1.6vh var(--zzz-font-mono); letter-spacing: .06em; padding: .15vh .8vw; border-width: 2px; }
+  .plate { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: 8.6vh; display: flex; align-items: center; gap: .7vw; padding: 0 1.4vw 0 1.6vw;
+    background: linear-gradient(0deg, #08080A 40%, rgba(8,8,10,.88)); border-top: .35vh solid var(--c); }
+  .plate .no { flex: none; font: 800 3.2vh var(--zzz-font-mono); color: var(--c); line-height: 1; }
+  .plate .nm { flex: 1 1 auto; min-width: 0; font: italic 800 2.6vh var(--zzz-font-display); color: #fff; white-space: nowrap; }
+  .wk { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: .5vh; font: 700 1.5vh var(--zzz-font-mono); font-variant-numeric: tabular-nums; color: #B9B2D6; white-space: nowrap; }
+  .wk .gauge { width: 5vw; height: 1vh; }
+  .card.low { box-shadow: .9vh .9vh 0 #000, inset 0 0 0 2px #2B2B32; }
   .card.low .lvtag b { color: var(--zzz-warn); }
   .card.off { filter: grayscale(.8) brightness(.6); }
+  /* the agent currently in the HUD's lead slot: crisp accent rim + soft glow */
+  .card.lead { box-shadow: .9vh .9vh 0 #000, inset 0 0 0 3px var(--zzz-acid), 0 0 2.4vh rgba(216,250,0,.3); }
+  .card.lead.low { box-shadow: .9vh .9vh 0 #000, inset 0 0 0 3px var(--zzz-warn), 0 0 2.4vh rgba(255,77,0,.3); }
+  .card.pick { animation: pick .5s var(--zzz-ease); }
+  @keyframes pick { 0% { filter: brightness(1.9) saturate(.3); } 100% { filter: none; } }
 
-  .bangboo { position: absolute; right: .9vw; bottom: 1vh; z-index: 4; width: 17vh; height: 17vh; border-radius: 50%; overflow: hidden; cursor: pointer;
-    border: .7vh solid #000; background: radial-gradient(circle at 50% 40%, #2a2a33, #111114); box-shadow: 0 .8vh 0 #000, 0 0 0 2px #34343c inset; }
-  .bangboo .zzz-media, .bangboo svg { width: 100%; height: 100%; object-fit: cover; }
-  .bangboo:active { transform: translateY(.4vh); }
-  .bbadge { position: absolute; right: 1.2vw; bottom: 17.6vh; z-index: 5; pointer-events: none; padding: .3vh .8vw; border-radius: 99px; border: 2px solid #000;
-    background: var(--zzz-acid); color: #000; font: 800 1.8vh var(--zzz-font-mono); box-shadow: 0 0 1.4vh rgba(216,250,0,.7); }
+  /* right: the whole column shares the cards' -12° slant (one slanted track); module contents are un-skewed.
+     Same vertical padding as .squad, so the column's slant runs parallel to the third card. */
+  .side { position: relative; z-index: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 1.5vh;
+    padding: 2vh max(1.6vw, 9.6vh) 2.4vh .6vw; transform: skewX(var(--zzz-skew)); }
+  .mod { position: relative; flex: none; background: #141418; border: .4vh solid #000; border-radius: 10px;
+    box-shadow: inset 0 0 0 1px #2C2C34, .7vh .7vh 0 #000; }
 
-  /* ---------- bottom slim action bar ---------- */
-  .foot { display: flex; align-items: center; gap: 1.2vw; padding: 0 1.8vw; background: #060608; border-top: 2px solid #000; box-shadow: 0 -1px 0 #1d1d22; }
-  .tog { position: relative; width: 7.4vh; height: 3.8vh; border-radius: 99px; background: var(--zzz-acid); border: 2px solid #000; transition: background .3s; }
-  .tog::after { content: ""; position: absolute; top: .35vh; right: .4vh; width: 2.6vh; height: 2.6vh; border-radius: 50%; background: #000; transition: right .3s; }
-  .tog.off { background: #3a3a42; }
-  .tog.off::after { right: calc(100% - 3vh); background: #777; }
-  .foot .zzz-tag { font-size: 2.1vh; }
-  .foot .grow { flex: 1; }
-  .go { display: flex; align-items: center; gap: .9vw; height: 5.8vh; padding: 0 1.8vw; border-radius: 99px; background: #18181D; border: 2px solid #000; box-shadow: inset 0 0 0 1px #34343B, 0 3px 0 #000;
-    font: 900 2.7vh var(--zzz-font-cjk); }
-  .go .ar { font: italic 800 3vh var(--zzz-font-display); color: var(--zzz-acid); letter-spacing: -.12em; }
-  .go:active { transform: translateY(2px); box-shadow: inset 0 0 0 1px #34343B, 0 1px 0 #000; }
+  .tbl .in { padding: .5vh 1.7vw; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: .8vw; height: 4.7vh; border-top: 1px solid #24242A; white-space: nowrap; }
+  .row:first-child { border-top: 0; }
+  .row .n { font: 800 2.1vh var(--zzz-font-cjk); color: #fff; }
+  .row .v { font: 700 1.9vh var(--zzz-font-mono); font-variant-numeric: tabular-nums; color: #7C7C86; }
+  .row .v b { color: #fff; font-weight: 800; }
+  .row.low .v b { color: #FF4D00; }
+  .row.off .v { color: #55555C; }
+
+  .route .in { padding: 1.1vh 1.6vw 1.2vh; display: flex; flex-direction: column; gap: .9vh; }
+  .route .l1 { display: flex; align-items: center; gap: .6vw; font: 700 1.9vh var(--zzz-font-mono); letter-spacing: .06em; color: #C9C9D2; white-space: nowrap; }
+  .route .l1 b { color: var(--zzz-acid); font-weight: 800; }
+  .route .ic { flex: none; width: 2.8vh; height: 2.8vh; border-radius: 50%; background: var(--zzz-acid); border: 2px solid #000; display: grid; place-items: center; }
+  .route .ic svg { width: 78%; height: 78%; }
+  .route .l2 { display: flex; align-items: center; justify-content: space-between; gap: .8vw; }
+  .route .rt { min-width: 0; font: 800 2vh var(--zzz-font-cjk); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .route .al { flex: none; padding: .2vh .6vw; border: 2px solid #000; border-radius: 5px; font: 900 1.5vh var(--zzz-font-mono); letter-spacing: .05em; white-space: nowrap; }
+  .route .al.ok { background: var(--zzz-acid); color: #000; }
+  .route .al.warn { background: #FF4D00; color: #000; }
+  .route .al.idle { background: #34343B; color: #A0A0AA; }
+
+  .eous { flex: 1 1 0; min-height: 0; }
+  .eous .rec { position: absolute; inset: 1.2vh .9vw; border-radius: 8px; overflow: hidden;
+    background: repeating-linear-gradient(-58deg, transparent 0 2.4vh, rgba(255,255,255,.025) 2.4vh 2.7vh), #0A0A0D;
+    box-shadow: inset 0 0 0 2px #000, inset 0 .6vh 1.6vh rgba(0,0,0,.85), 0 0 0 1px #2C2C34; }
+  .eous .rec::before, .eous .rec::after { content: ""; position: absolute; height: .45vh; background: #2C2C34; border-radius: 99px; }
+  .eous .rec::before { right: 5%; top: 11%; width: 16%; box-shadow: 0 1.1vh 0 #22222A; }
+  .eous .rec::after { left: 5%; bottom: 10%; width: 12%; background: rgba(216,250,0,.35); }
+  .eous .bb { position: absolute; top: -.8vh; bottom: 1.4vh; left: 12%; right: 4%; z-index: 2; padding: 0; border: 0; background: none; cursor: pointer; transform: skewX(var(--zzz-unskew)); }
+  .eous .bb .zzz-media, .eous .bb svg { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 .8vh .7vh rgba(0,0,0,.75)); }
+  .eous .bb:active { transform: skewX(var(--zzz-unskew)) translateY(.4vh); }
+  .etag { position: absolute; left: -.5vw; top: -1.3vh; z-index: 3; padding: .3vh .9vw; background: var(--zzz-acid); border: .3vh solid #000; border-radius: 5px;
+    box-shadow: .4vh .4vh 0 #000; font: 900 2vh var(--zzz-font-mono); letter-spacing: .06em; color: #000; white-space: nowrap; pointer-events: none; }
+  .etag span { display: block; }
+
+  .cta { flex: none; height: 12vh; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+    background: var(--zzz-acid); color: #000; border: 4px solid #000; border-radius: 12px;
+    box-shadow: 0 5px 0 #000, inset 0 .4vh 0 rgba(255,255,255,.45); transition: transform .08s, box-shadow .08s; }
+  .cta .in { display: flex; align-items: center; gap: 1.2vw; white-space: nowrap; }
+  .cta .t { font: 900 3.8vh var(--zzz-font-cjk); letter-spacing: .04em; }
+  .cta .ar { font: italic 900 3.8vh var(--zzz-font-display); letter-spacing: -.12em; }
+  .cta:active { transform: translateY(5px); box-shadow: 0 0 0 #000, inset 0 .4vh 0 rgba(255,255,255,.45); }
 </style>
 <div class="stage zzz-crt">
-  <div class="bar">
-    <button class="zzz-round" id="back" aria-label="返回主页"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5l-7 7 7 7"/></svg></button>
-    <span class="zzz-pill"><span class="zzz-cjk">出战编队</span></span>
-    <span class="zzz-tag">SQUAD // <b>AI-03</b></span>
-    <div class="grow"></div>
-    <span class="zzz-tag zzz-rec" id="upd">SYNC --:--</span>
-    <span class="legend"><span class="h"><i></i>5H HP</span><span class="e"><i></i>7D EN</span></span>
+  <div class="top">
+    <div class="hudwrap"><div class="hud"><div class="sk" id="sk"></div></div></div>
+    <div class="stat"><span class="sq">SQUAD // AI-03</span><i class="dot"></i><span>SYNC <span class="tm" id="upd">--:--</span></span></div>
   </div>
-  <div class="hudwrap"><div class="hud" id="hud"></div></div>
-  <div class="squad" id="squad">
+  <div class="main">
     <div class="film"><i></i><i></i><i></i><i></i></div>
-  </div>
-  <div class="foot">
-    <span class="tog" id="tog"></span>
-    <span class="zzz-tag" id="live">QUOTA-SYNC // <b>LIVE</b></span>
-    <div class="grow"></div>
-    <button class="go" id="go"><span>委托进度</span><span class="ar">&gt;&gt;</span></button>
+    <div class="squad" id="squad"></div>
+    <div class="side">
+      <div class="mod tbl"><div class="in unsk" id="tbl"></div></div>
+      <div class="mod route"><div class="in unsk">
+        <div class="l1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round"><circle cx="8.5" cy="9.5" r=".6" fill="#000"/><circle cx="15.5" cy="9.5" r=".6" fill="#000"/><path d="M7.5 14.5q4.5 4 9 0"/></svg></span><span>AUTO-ROUTE // <b id="rtn">0/3</b></span></div>
+        <div class="l2"><span class="rt" id="rt">等待额度同步</span><span class="al idle" id="al">SYNC</span></div>
+      </div></div>
+      <div class="mod eous"><div class="rec"></div><button class="bb" id="bb" aria-label="委托"></button><span class="etag"><span class="unsk">EOUS 01</span></span></div>
+      <button class="cta" id="go"><span class="in unsk"><span class="t">委托进度</span><span class="ar">&gt;&gt;</span></span></button>
+    </div>
   </div>
 </div>
 <script>
-  var hud = document.getElementById('hud'), squad = document.getElementById('squad'), G = {};
+  var $ = function (id) { return document.getElementById(id); };
+  var sk = $('sk'), squad = $('squad');
+  // lead / threshold live under `quotas`; the old top-level `hud` block is still honoured
+  var Q = ZZZ.cfg.quotas || ZZZ.cfg.hud || {}, QH = ZZZ.cfg.hud || {};
+  var TH = Q.threshold != null ? Q.threshold : QH.threshold != null ? QH.threshold : 30, LOW = 20;
   var HEX = { gemini: '#B86BFF', gpt: '#10C9A0', claude: '#FF8A3D' };
-  document.getElementById('back').onclick = function () { ZZZ.goto(ZZZ.page('home')); };
-  document.getElementById('go').onclick = function () { ZZZ.goto(ZZZ.page('work')); };
+  function home() { ZZZ.goto(ZZZ.page('home')); }
+  function work() { ZZZ.goto(ZZZ.page('work')); }
+  $('go').onclick = work;
 
-  // original placeholder figure (used when no avatar file loads): a hooded silhouette in the agent colour
-  function figure(a) {
+  // ------------------------------------------------------------------ HUD geometry (un-skewed units, 1050 × 84)
+  var LAY = [
+    { pt: [77, 9, 161, 66], hp: { x: 251, y: 9, w: 312, h: 14, thick: 149, th: 36 }, en: { x: 410, y: 32, w: 153, h: 14, t: .27 }, num: [247, 57, 140, 20] },
+    { pt: [570, 8, 98, 40], hp: { x: 678, y: 9, w: 105, h: 12 }, en: { x: 678, y: 32, w: 105, h: 14, t: .5 } },
+    { pt: [790, 8, 98, 40], hp: { x: 900, y: 9, w: 105, h: 12 }, en: { x: 900, y: 32, w: 105, h: 14, t: .5 } }
+  ];
+  function u(n) { return 'calc(var(--u) * ' + n + ')'; }
+  function box(cls, x, y, w, h, parent) {
+    var d = ZZZ.el('div', cls);
+    d.style.left = u(x); d.style.top = u(y); d.style.width = u(w); d.style.height = u(h);
+    (parent || sk).appendChild(d); return d;
+  }
+  var HG = '<svg viewBox="-1.6 -1.6 13.2 15.2"><path d="M0 0h10L5 6zM0 12h10L5 6z" fill="#F0182A" stroke="#000" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/></svg>';
+
+  // stepped frame as one outline: long band (1013 × 55) + tall lip under the readout (to 386), concave fillet at the step
+  var FR = 'M7 0H1006Q1013 0 1013 7V48Q1013 55 1006 55H393Q386 55 386 62V77Q386 84 379 84H7Q0 84 0 77V7Q0 0 7 0Z';
+  box('fr', 0, 0, 1013, 84).innerHTML = '<svg viewBox="0 0 1013 84"><defs><clipPath id="frc"><path d="' + FR + '"/></clipPath></defs>' +
+    '<path d="' + FR + '" fill="#050506" stroke="#000" stroke-width="2"/>' +
+    '<path d="' + FR + '" fill="none" stroke="#1B1B20" stroke-width="2.8" clip-path="url(#frc)"/></svg>';
+  var emb = box('emb', 9, 9, 55, 66); emb.innerHTML = '<i></i><i></i>';
+  emb.setAttribute('role', 'button'); emb.setAttribute('aria-label', '返回主页'); emb.onclick = home;
+
+  // one slot per position; agents move between slots when a teammate is tapped (character swap)
+  var slots = LAY.map(function (L, i) {
+    var s = { unit: ZZZ.el('div', 'unit'), L: L };
+    s.pt = box('pt' + (i === 0 ? ' lead' : ''), L.pt[0], L.pt[1], L.pt[2], L.pt[3], s.unit);
+    s.segs = [];
+    function seg(cls, w, h) {
+      var g = box('seg ' + cls, L.hp.x, L.hp.y, w, h, s.unit), lag = ZZZ.el('div', 'lag'), f = ZZZ.el('div', 'fill');
+      g.style.setProperty('--W', L.hp.w); g.appendChild(lag); g.appendChild(f);
+      s.segs.push({ w: w, lag: lag, fill: f });
+    }
+    if (L.hp.thick) {
+      seg('ell', L.hp.w, L.hp.th);
+      var g = s.unit.lastChild; g.style.setProperty('--th', L.hp.h); g.style.setProperty('--tw', L.hp.thick);
+    } else seg('thin', L.hp.w, L.hp.h);
+    s.en = box('en', L.en.x, L.en.y, L.en.w, L.en.h, s.unit);
+    s.enF = ZZZ.el('div', 'fill'); s.en.appendChild(s.enF);
+    var hs = L.en.h + 8, hw = hs * 13.2 / 15.2;   // two black-outlined triangles, a little taller than the bar
+    box('hg', L.en.x + L.en.w * L.en.t - hw / 2, L.en.y + L.en.h / 2 - hs / 2, hw, hs, s.unit).innerHTML = HG;
+    if (L.num) { s.num = box('num', L.num[0], L.num[1], L.num[2], L.num[3], s.unit); }
+    if (i > 0) s.pt.onclick = function () { swap(i); };
+    return s;
+  });
+  slots.forEach(function (s) { sk.appendChild(s.unit); });   // portraits and bars above the frame
+
+  // ------------------------------------------------------------------ agents: HUD portrait (moved on swap) + squad card + sidebar row
+  var order = ZZZ.AGENTS.map(function (a, i) { return i; });
+  var lead = ZZZ.AGENTS.map(function (a) { return a.key; }).indexOf(Q.lead != null ? Q.lead : QH.lead);
+  if (lead > 0) { order[0] = lead; order[lead] = 0; }
+
+  // original placeholder figures (used when no avatar file loads): a hooded silhouette in the agent colour
+  function hudFigure(a) {
     return function () {
-      var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg');
+      var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      s.setAttribute('viewBox', '0 0 200 120'); s.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+      s.innerHTML = '<rect width="200" height="120" fill="#4a4a52"/><g stroke="#000" stroke-width="5" stroke-linejoin="round">' +
+        '<path d="M52 130c4-30 22-46 48-46s44 16 48 46z" fill="' + HEX[a.key] + '"/><circle cx="100" cy="58" r="32" fill="#f1e6da"/>' +
+        '<path d="M66 56c0-26 16-40 34-40s34 14 34 40c-10-12-22-16-34-16s-24 4-34 16z" fill="#141418"/></g>';
+      return s;
+    };
+  }
+  function cardFigure(a) {
+    return function () {
+      var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       s.setAttribute('viewBox', '0 0 200 300'); s.setAttribute('preserveAspectRatio', 'xMidYMin slice');
       s.innerHTML = '<rect width="200" height="300" fill="#101014"/><g stroke="#000" stroke-width="6" stroke-linejoin="round">' +
         '<path d="M30 300c4-72 30-112 70-112s66 40 70 112z" fill="#26262c"/>' +
@@ -146,77 +275,14 @@
       return s;
     };
   }
-  function gauge(cls) {
-    var g = ZZZ.el('div', 'gauge ' + cls), f = ZZZ.el('div', 'fill'); g.appendChild(f);
-    return { box: g, fill: f };
-  }
   var BOLT = '<svg viewBox="0 0 24 24"><path d="M13.5 2L5 13.5h6L9.5 22 19 10h-6.2z" fill="#000"/></svg>';
 
-  // ------------------------------------------------------------------ combat HUD geometry
-  // Everything below is in un-skewed units (u, y) on a 1000×100 grid; the SVG group applies skewX(-18deg),
-  // so a visual x = u − S·y. Lead: tall L-shaped HP bar + energy bar tucked under its slim upper-right step.
-  var S = Math.tan(18 * Math.PI / 180), NS = 'http://www.w3.org/2000/svg';
-  var LAY = [
-    { pic: [48, 228, 10, 82], hp: { x: 236, w: 304, y: 12, h: 15, lead: true }, en: { x: 394, w: 142, y: 33, h: 13 } },
-    { pic: [556, 652, 10, 50], hp: { x: 660, w: 106, y: 12, h: 15 }, en: { x: 660, w: 106, y: 33, h: 13 } },
-    { pic: [773, 869, 10, 50], hp: { x: 877, w: 106, y: 12, h: 15 }, en: { x: 877, w: 106, y: 33, h: 13 } }
-  ];
-  var FRAME = 'M40 4H994V56H390V88H40Z';                               // stepped outer silhouette
-  var LEAD_L = 'M236 12H540V27H386L368 46H236Z';                         // thick left ~43%, slim right ~57%
-  function pill(b) { return '<rect x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" rx="' + b.h / 2 + '"/>'; }
-  function hourglass(b) {
-    var cx = b.x + b.w / 2, cy = b.y + b.h / 2, w = 4.6, h = b.h / 2 + 3.2;
-    return '<path class="hg" d="M' + (cx - w) + ' ' + (cy - h) + 'H' + (cx + w) + 'L' + cx + ' ' + cy + 'ZM' + (cx - w) + ' ' + (cy + h) + 'H' + (cx + w) + 'L' + cx + ' ' + cy + 'Z" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/>';
-  }
-  (function buildHud() {
-    var defs = '<linearGradient id="gEnLow" x1="0" x2="1"><stop offset="0" stop-color="#7C7F88"/><stop offset="1" stop-color="#C9CBD2"/></linearGradient>', body = '';
-    LAY.forEach(function (L, i) {
-      var hpShape = L.hp.lead ? '<path d="' + LEAD_L + '"/>' : pill(L.hp), hpTop = L.hp.lead ? 46 : L.hp.y + L.hp.h;
-      defs += '<clipPath id="cHp' + i + '">' + hpShape + '</clipPath><clipPath id="cEn' + i + '">' + pill(L.en) + '</clipPath>' +
-        '<linearGradient id="gHp' + i + '" gradientUnits="userSpaceOnUse" x1="' + L.hp.x + '" x2="' + (L.hp.x + L.hp.w) + '" y1="0" y2="0"><stop offset="0" stop-color="#18FF3A"/><stop offset=".55" stop-color="#7EFF00"/><stop offset="1" stop-color="#E2FF00"/></linearGradient>' +
-        '<linearGradient id="gEn' + i + '" gradientUnits="userSpaceOnUse" x1="' + L.en.x + '" x2="' + (L.en.x + L.en.w) + '" y1="0" y2="0"><stop offset="0" stop-color="#55B2FF"/><stop offset=".5" stop-color="#8D7CFF"/><stop offset="1" stop-color="#D95BFF"/></linearGradient>';
-      var p = L.pic, tick = L.hp.x + L.hp.w * .2;
-      body += '<g class="ag" id="ag' + i + '">' +
-        '<rect x="' + p[0] + '" y="' + p[2] + '" width="' + (p[1] - p[0]) + '" height="' + (p[3] - p[2]) + '" rx="2.5" fill="#15151A" stroke="#3A3A42" stroke-width="3"/>' +
-        '<g fill="#2B2B31">' + hpShape + '</g>' +
-        '<g clip-path="url(#cHp' + i + ')"><rect class="hpfill" id="hpF' + i + '" x="' + L.hp.x + '" y="' + (L.hp.y - 2) + '" height="' + (hpTop - L.hp.y + 4) + '" width="0" style="width:0" fill="url(#gHp' + i + ')"/>' +
-          '<rect x="' + L.hp.x + '" y="' + L.hp.y + '" width="' + L.hp.w + '" height="' + (L.hp.lead ? 5 : 4) + '" fill="#fff" opacity=".18"/>' +
-          '<line x1="' + tick + '" x2="' + tick + '" y1="' + (L.hp.y - 2) + '" y2="' + (hpTop + 2) + '" stroke="#FF2A2A" stroke-width="2"/></g>' +
-        '<g fill="#34343B">' + pill(L.en) + '</g>' +
-        '<g clip-path="url(#cEn' + i + ')"><rect class="enfill" id="enF' + i + '" x="' + L.en.x + '" y="' + L.en.y + '" height="' + L.en.h + '" width="0" style="width:0" fill="url(#gEn' + i + ')"/></g>' +
-        hourglass(L.en) + '</g>';
-    });
-    hud.innerHTML = '<svg viewBox="0 0 1000 100" xmlns="' + NS + '"><defs>' + defs + '</defs><g transform="skewX(-18)">' +
-      '<path d="' + FRAME + '" fill="#000" stroke="#000" stroke-width="6" stroke-linejoin="round"/>' +
-      '<path d="M44 7.5H990" stroke="#1E1E24" stroke-width="1.5"/>' + body + '</g></svg>';
-  })();
-  // a portrait parallelogram (HTML, so ZZZ.media can load it) at the same skewed coordinates as the SVG
-  function portrait(p) {
-    var u0 = p[0], u1 = p[1], y0 = p[2], y1 = p[3], left = u0 - S * y1, bw = (u1 - u0) + S * (y1 - y0);
-    var d = ZZZ.el('div', 'pf');
-    d.style.cssText = 'left:' + left / 10 + '%;width:' + bw / 10 + '%;top:' + y0 + '%;height:' + (y1 - y0) + '%;' +
-      'clip-path:polygon(' + (S * (y1 - y0) / bw * 100) + '% 0,100% 0,' + ((u1 - u0) / bw * 100) + '% 100%,0 100%)';
-    hud.appendChild(d); return d;
-  }
-  // sub-readout pill below the slim part, spanning u0..u1 (visual x at y≈78)
-  function readout(u0, u1) {
-    var d = ZZZ.el('div', 'rd'), inn = ZZZ.el('div', 'in');
-    d.style.left = (u0 - S * 78) / 10 + '%'; d.style.width = (u1 - u0) / 10 + '%';
-    d.appendChild(inn); hud.appendChild(d); return { box: d, inn: inn };
-  }
-  var leadRead = ZZZ.el('div', 'lr'), lrB = ZZZ.el('b', null, '--'), lrC = ZZZ.el('span', null, '');
-  leadRead.appendChild(lrB); leadRead.appendChild(lrC); hud.appendChild(leadRead);
+  var A = ZZZ.AGENTS.map(function (a, idx) {
+    var ac = ZZZ.agentCfg(a), nick = ac.label.replace(/\s+Code$/i, '');
+    var hudArt = ZZZ.el('div', 'art');
+    ZZZ.media(hudArt, ac.avatar, hudFigure(a));
 
-  ZZZ.AGENTS.forEach(function (a, idx) {
-    var ac = ZZZ.agentCfg(a), Lx = LAY[idx];
-    // ---- HUD unit (portrait + svg bars + sub-readout)
-    var pic = portrait(Lx.pic);
-    var rd = idx === 0 ? readout(Lx.en.x + 8, Lx.en.x + Lx.en.w) : readout(Lx.pic[0], Lx.hp.x + Lx.hp.w);
-    rd.box.style.setProperty('--c', a.color);
-    var hpW = Lx.hp.w, enW = Lx.en.w;
-
-    // ---- squad card
-    var card = ZZZ.el('div', 'card' + (idx === 2 ? ' last' : ''));
+    var card = ZZZ.el('div', 'card');
     card.style.setProperty('--c', a.color); card.style.setProperty('--aura', HEX[a.key] + '66');
     var art = ZZZ.el('div', 'art');
     var lvl = ZZZ.el('div', 'lvl unsk'), orb = ZZZ.el('span', 'orb'); orb.innerHTML = BOLT;
@@ -226,84 +292,117 @@
     var plate = ZZZ.el('div', 'plate');
     plate.appendChild(ZZZ.el('span', 'no unsk', '0' + (idx + 1)));
     plate.appendChild(ZZZ.el('span', 'nm unsk', ac.label));
-    var wk = ZZZ.el('div', 'wk'), wkT = ZZZ.el('span', 'unsk', '7D --%'), wkG = gauge('mini');
-    wk.appendChild(wkT); wk.appendChild(wkG.box); plate.appendChild(wk);
+    var wk = ZZZ.el('div', 'wk unsk'), wkT = ZZZ.el('span', null, '7D --%'), wkG = ZZZ.el('div', 'gauge'), wkF = ZZZ.el('div', 'fill');
+    wkG.appendChild(wkF); wk.appendChild(wkT); wk.appendChild(wkG); plate.appendChild(wk);
     card.appendChild(art); card.appendChild(lvl); card.appendChild(plate);
-    card.onclick = function () { ZZZ.goto(ZZZ.page('work')); };
+    card.onclick = function () { pick(idx); };
     squad.appendChild(card);
+    ZZZ.media(art, ac.avatar, cardFigure(a));
 
-    ZZZ.media(pic, ac.avatar, figure(a));
-    ZZZ.media(art, ac.avatar, figure(a));
-    G[a.key] = { idx: idx, nm: ac.label.split(/\s+/)[0], ag: document.getElementById('ag' + idx), hpF: document.getElementById('hpF' + idx), enF: document.getElementById('enF' + idx),
-      hpW: hpW, enW: enW, pic: pic, rd: rd, card: card, tagB: tagB, chip: chip, chipT: chipT, wkT: wkT, wkG: wkG, lim: null, h: null, e: null, p: null };
+    // sidebar reset table row (fixed order)
+    var row = ZZZ.el('div', 'row'), rowV = ZZZ.el('span', 'v', '--');
+    row.appendChild(ZZZ.el('span', 'n', nick)); row.appendChild(rowV);
+    $('tbl').appendChild(row);
+
+    return { a: a, nick: nick, art: hudArt, card: card, tagB: tagB, chip: chip, chipT: chipT, wkT: wkT, wkF: wkF, row: row, rowV: rowV,
+             lim: null, h: null, e: null, p: null };
   });
 
-  // ---- bangboo medallion (Eous), overlapping the third card
-  var Q = ZZZ.cfg.quotas || {};
-  var bb = ZZZ.el('button', 'bangboo'); bb.setAttribute('aria-label', '委托');
-  squad.appendChild(bb); squad.appendChild(ZZZ.el('span', 'bbadge', 'EOUS 01'));
+  // ---- Eous (bangboo) showcase in the sidebar
+  var bb = $('bb');
   ZZZ.media(bb, Q.bangboo || ['local-assets/ui/eous-portrait.png', 'local-assets/ui/avatar-eous.png'], function () {
     var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'); s.setAttribute('viewBox', '0 0 100 100');
-    s.innerHTML = '<rect width="100" height="100" fill="#1b1b20"/><g stroke="#000" stroke-width="4"><ellipse cx="50" cy="56" rx="32" ry="28" fill="#2c2c33"/>' +
+    s.innerHTML = '<g stroke="#000" stroke-width="4"><ellipse cx="50" cy="56" rx="32" ry="28" fill="#2c2c33"/>' +
       '<rect x="28" y="42" width="44" height="22" rx="11" fill="#0b0b0d"/><path d="M34 22l8 18M66 22l-8 18" fill="none"/></g>' +
       '<circle cx="41" cy="53" r="4" fill="#D8FA00"/><circle cx="59" cy="53" r="4" fill="#D8FA00"/>';
     return s;
   });
-  bb.onclick = function () { ZZZ.goto(ZZZ.page('work')); };
+  bb.onclick = work;
+
+  // ------------------------------------------------------------------ HUD render + character swap
+  function paint(first) {
+    slots.forEach(function (s, i) {
+      var x = A[order[i]], h = x.h == null ? 0 : x.h, e = x.e == null ? 0 : x.e, W = s.L.hp.w;
+      if (s.pt.firstChild !== x.art) s.pt.replaceChildren(x.art);
+      s.pt.classList.toggle('off', !x.p);
+      s.unit.classList.toggle('off', !x.p);
+      s.unit.classList.toggle('low', x.h != null && x.h < LOW);
+      s.unit.classList.toggle('ready', e >= TH);
+      s.segs.forEach(function (g) {
+        var w = u('min(' + g.w + ', ' + (h / 100 * W).toFixed(2) + ')');
+        g.fill.style.width = w; g.lag.style.width = w;
+        if (first) { g.fill.style.transition = g.lag.style.transition = 'none'; }
+      });
+      s.enF.style.width = e + '%';
+      if (s.num) {
+        s.num.classList.toggle('low', x.h != null && x.h < LOW);
+        s.num.innerHTML = '<b>' + (x.h == null ? '--' : Math.round(x.h)) + '</b><i>/</i><b>100</b>';
+      }
+    });
+    A.forEach(function (x, k) { x.card.classList.toggle('lead', k === order[0]); });
+    if (first) requestAnimationFrame(function () { slots.forEach(function (s) { s.segs.forEach(function (g) { g.fill.style.transition = g.lag.style.transition = ''; }); }); });
+  }
+  function flash(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function swap(i) {
+    var t = order[0]; order[0] = order[i]; order[i] = t;
+    paint(true);
+    flash(slots[0].pt, 'swap'); flash(slots[i].pt, 'swap');
+    flash(A[order[0]].card, 'pick');
+  }
+  // tapping a squad card puts that agent in the HUD's lead slot
+  function pick(k) {
+    var i = order.indexOf(k);
+    if (i > 0) swap(i); else flash(A[k].card, 'pick');
+  }
 
   // ------------------------------------------------------------------ data
   function left(l) { return l ? ZZZ.clamp(100 - (Number(l.percent) || 0), 0, 100) : null; }
+  var seen = false;
   function render(q) {
-    var d = new Date(), anyData = false;
-    document.getElementById('upd').textContent = 'SYNC ' + ZZZ.pad(d.getHours()) + ':' + ZZZ.pad(d.getMinutes());
-    ZZZ.AGENTS.forEach(function (a) {
-      var x = G[a.key], p = ZZZ.provider(q, a.provider), L = ZZZ.pickDualLimits(p);
-      var h = left(L.short), e = left(L.weekly), low = h != null && h < 20;
+    var d = new Date();
+    $('upd').textContent = ZZZ.pad(d.getHours()) + ':' + ZZZ.pad(d.getMinutes());
+    A.forEach(function (x) {
+      var p = ZZZ.provider(q, x.a.provider), L = ZZZ.pickDualLimits(p);
+      var h = left(L.short), e = left(L.weekly), low = h != null && h < LOW;
       x.lim = L; x.h = h; x.e = e; x.p = p;
-      if (p) anyData = true;
-      x.ag.classList.toggle('off', !p); x.pic.classList.toggle('off', !p); x.rd.box.classList.toggle('off', !p); x.card.classList.toggle('off', !p);
-      x.ag.classList.toggle('lowhp', low); x.card.classList.toggle('low', low);
-      x.ag.classList.toggle('lowen', e != null && e < 20);
-      x.ag.classList.toggle('weak', e == null || e < 30);
-      x.hpF.style.width = ((h || 0) / 100 * x.hpW) + 'px';
-      x.enF.style.width = ((e || 0) / 100 * x.enW) + 'px';
-      x.wkG.fill.style.width = (e || 0) + '%';
-      x.tagB.textContent = '5H ' + (h == null ? '--' : Math.round(h)) + '%';
-      x.wkT.textContent = '7D ' + (e == null ? '--' : Math.round(e)) + '%';
+      x.card.classList.toggle('off', !p); x.card.classList.toggle('low', low);
+      x.wkF.style.width = (e || 0) + '%';
       if (!p) { x.chipT.textContent = 'OFFLINE'; x.chip.className = 'zzz-pill'; }
       else if (h == null) { x.chipT.textContent = p.error ? 'ERROR' : 'NO DATA'; x.chip.className = 'zzz-pill' + (p.error ? ' is-warn' : ''); }
       else { x.chipT.textContent = low ? 'LOW' : 'READY'; x.chip.className = 'zzz-pill ' + (low ? 'is-warn' : 'is-acid'); }
     });
-    document.getElementById('tog').classList.toggle('off', !anyData);
-    document.getElementById('live').innerHTML = 'QUOTA-SYNC // <b>' + (anyData ? 'LIVE' : 'OFF') + '</b>';
+    paint(!seen); seen = true;
     tick();
   }
+  function pc(v) { return v == null ? '--%' : Math.round(v) + '%'; }
+  // AUTO-ROUTE: online agents ranked by remaining 5H quota; flag the weakest one under 20%
+  function route() {
+    var on = A.filter(function (x) { return x.p && x.h != null; });
+    $('rtn').textContent = on.length + '/' + A.length;
+    var rk = on.slice().sort(function (a, b) { return b.h - a.h; });
+    $('rt').textContent = !rk.length ? '等待额度同步' : '主力 ' + rk[0].nick + (rk[1] ? ' → ' + rk[1].nick : '');
+    var weak = rk[rk.length - 1], al = $('al');
+    if (!rk.length) { al.textContent = 'SYNC'; al.className = 'al idle'; }
+    else if (weak.h < LOW) { al.textContent = weak.a.short + ' LOW'; al.className = 'al warn'; }
+    else { al.textContent = 'ALL OK'; al.className = 'al ok'; }
+  }
+  // live countdowns: card pills, 7D labels, sidebar reset table ("2h13m · 7D 79%"), AUTO-ROUTE
   function tick() {
     var now = Date.now();
-    function pc(v) { return v == null ? '--%' : Math.round(v) + '%'; }
-    function em(cls, t) { return ZZZ.el('em', cls, t); }
-    ZZZ.AGENTS.forEach(function (a) {
-      var x = G[a.key], L = x.lim || {};
-      var hc = L.short && L.short.resetsAt ? ZZZ.cd(L.short.resetsAt - now) : '';
-      var ec = L.weekly && L.weekly.resetsAt ? ZZZ.cd(L.weekly.resetsAt - now) : '';
-      var n = [ZZZ.el('b', null, x.nm)];
-      if (x.idx === 0) {
-        // lead: big 5H readout on the black lip, 7D in the pill under its energy bar
-        lrB.replaceChildren(document.createTextNode(x.h == null ? '--' : Math.round(x.h)), ZZZ.el('small', null, '%'));
-        lrC.textContent = hc;
-        leadRead.classList.toggle('low', x.h != null && x.h < 20);
-        n.push(document.createTextNode('7D'), em('e' + (x.e != null && x.e < 20 ? ' low' : ''), pc(x.e)));
-        if (ec) n.push(ZZZ.el('i', null, '·'), document.createTextNode(ec));
-      } else {
-        n.push(document.createTextNode('5H'), em('h' + (x.h != null && x.h < 20 ? ' low' : ''), pc(x.h)));
-        if (hc) n.push(ZZZ.el('i', null, '·'), document.createTextNode(hc));
-        n.push(ZZZ.el('i', null, '/'), document.createTextNode('7D'), em('e' + (x.e != null && x.e < 20 ? ' low' : ''), pc(x.e)));
-      }
-      if (!x.p) n.push(ZZZ.el('span', 'er', 'OFFLINE'));
-      else if (x.p.error) n.push(ZZZ.el('span', 'er', 'ERR'));
-      x.rd.inn.replaceChildren.apply(x.rd.inn, n);
+    A.forEach(function (x) {
+      var L = x.lim || {};
+      var hc = L.short && L.short.resetsAt ? ZZZ.cd(L.short.resetsAt - now) : '--';
+      x.tagB.textContent = '5H ' + pc(x.h);
+      x.wkT.textContent = '7D ' + pc(x.e);
+      x.row.classList.toggle('off', !x.p);
+      x.row.classList.toggle('low', x.h != null && x.h < LOW);
+      if (!x.p) x.rowV.textContent = 'OFFLINE';
+      else { x.rowV.replaceChildren(ZZZ.el('b', null, hc), document.createTextNode(' · 7D ' + pc(x.e))); }
     });
+    route();
   }
+  paint(true);
+  tick();
   ZZZ.on('quotas', render);
   setInterval(tick, 15000);
 </script>

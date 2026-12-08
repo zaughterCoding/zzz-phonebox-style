@@ -135,9 +135,9 @@
 
   // ------------------------------------------------------------------ data helpers
   var AGENTS = [
-    { key: 'gemini', provider: 'antigravity', tools: ['antigravity', 'gemini'], name: '氖基米', model: 'GEMINI', short: 'NG', color: 'var(--zzz-gemini)' },
-    { key: 'gpt', provider: 'codex', tools: ['codex'], name: 'Codex', model: 'GPT', short: 'CX', color: 'var(--zzz-gpt)' },
-    { key: 'claude', provider: 'claude', tools: ['claude'], name: 'Claude Code', model: 'CLAUDE', short: 'CC', color: 'var(--zzz-claude)' }
+    { key: 'gemini', provider: 'antigravity', tools: ['antigravity', 'gemini'], name: 'Gemini', model: 'GEMINI', short: 'GM', color: 'var(--zzz-gemini)' },
+    { key: 'gpt', provider: 'codex', tools: ['codex'], name: 'GPT', model: 'GPT', short: 'GP', color: 'var(--zzz-gpt)' },
+    { key: 'claude', provider: 'claude', tools: ['claude'], name: 'Claude', model: 'CLAUDE', short: 'CL', color: 'var(--zzz-claude)' }
   ];
 
   /** The limit to show for one provider: config quotaWindow 'shortest' (default) | 'weekly' | a label substring */

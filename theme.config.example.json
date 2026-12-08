@@ -4,19 +4,18 @@
     "home": "ZZZ Home",
     "quotas": "ZZZ Quotas",
     "music": "ZZZ Music",
-    "work": "ZZZ Work",
-    "hud": "ZZZ HUD"
+    "work": "ZZZ Work"
   },
   "quotaWindow": "shortest",
   "agents": {
-    "gemini": { "label": "氖基米", "sub": "GEMINI", "avatar": ["local-assets/agents/naigimi.jpg", "agents/gemini.png", "agents/gemini.svg"] },
-    "gpt": { "label": "Codex", "sub": "GPT", "avatar": ["local-assets/agents/gpt.jpg", "agents/gpt.png", "agents/gpt.svg"] },
-    "claude": { "label": "Claude Code", "sub": "CLAUDE", "avatar": ["local-assets/agents/claude.jpg", "agents/claude.png", "agents/claude.svg"] }
+    "gemini": { "label": "Gemini", "sub": "GEMINI", "avatar": ["local-assets/agents/naigimi.jpg", "agents/gemini.png", "agents/gemini.svg"] },
+    "gpt": { "label": "GPT", "sub": "GPT", "avatar": ["local-assets/agents/gpt.jpg", "agents/gpt.png", "agents/gpt.svg"] },
+    "claude": { "label": "Claude", "sub": "CLAUDE", "avatar": ["local-assets/agents/claude.jpg", "agents/claude.png", "agents/claude.svg"] }
   },
   "home": {
     "operator": "Zaughter",
-    "avatar": ["local-assets/agents/naigimi.jpg", "local-assets/ui/avatar-eous.png", "agents/gemini.svg"],
-    "mindscapeSeconds": 60,
+    "avatar": ["local-assets/ui/avatar-user.png", "local-assets/agents/naigimi.jpg", "local-assets/ui/avatar-eous.png", "agents/gemini.svg"],
+    "mindscapeSeconds": 15,
     "district": "NEW ERIDU // SIXTH STREET",
     "posters": [
       ["home/poster-1.jpg", "home/poster-1.svg"],
@@ -28,8 +27,9 @@
     "shopBg": ["local-assets/music/elfy-shop-bg.jpg", "local-assets/music/shop-bardic-needle.png", "music/shop-bg.jpg", "music/shop-bg.svg"],
     "tabs": { "night": "夜鹿歌单", "fav": "喜爱歌单" }
   },
-  "hud": { "lead": "gemini", "threshold": 30 },
   "quotas": {
+    "lead": "gemini",
+    "threshold": 30,
     "bangboo": ["local-assets/ui/eous-portrait.png", "local-assets/ui/avatar-eous.png"]
   },
   "work": {
