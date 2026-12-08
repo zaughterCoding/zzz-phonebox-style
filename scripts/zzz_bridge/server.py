@@ -23,10 +23,14 @@ Every answer carries CORS headers: a Custom HTML widget runs in an opaque origin
 """
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 import hashlib
 import json
 import re
 import mimetypes
+import os
+from pathlib import Path
+import tempfile
 import threading
 import time
 import urllib.error
@@ -96,6 +100,30 @@ def is_loopback(address):
     return address in ('127.0.0.1', '::1', '::ffff:127.0.0.1')
 
 
+def _cover_cache_key(url):
+    parts = urllib.parse.urlsplit(url)
+    host = parts.hostname or ''
+    if host == 'music.126.net' or host.endswith('.music.126.net'):
+        return urllib.parse.urlunsplit(('', '', 'music.126.net' + parts.path, parts.query, ''))
+    return parts.geturl()
+
+
+def _cover_digest(url):
+    return hashlib.sha1(_cover_cache_key(url).encode('utf-8')).hexdigest()[:20]
+
+
+def _cover_image_type(data):
+    if data.startswith(b'\xff\xd8\xff'):
+        return 'image/jpeg'
+    if data.startswith(b'\x89PNG\r\n\x1a\n'):
+        return 'image/png'
+    if data.startswith(b'RIFF') and data[8:12] == b'WEBP':
+        return 'image/webp'
+    if data.startswith((b'GIF87a', b'GIF89a')):
+        return 'image/gif'
+    return None
+
+
 class Music:
     def __init__(self, settings):
         self.s = settings
@@ -163,20 +191,29 @@ class Music:
                 src = MockSource()
                 pools = {mode: src.playlist('mock-' + mode) for mode in ('night', 'fav')}
                 errors.append('showing mock songs; reload to retry NCM')
+            cover_urls = {}
+            cover_digests = {}
             if src.name == 'ncm':
-                cover_urls = {}
+                cover_urls = {t['id']: t['cover'] for _, tracks in pools.values() for t in tracks if t.get('cover')}
+                cover_digests = {tid: _cover_digest(url) for tid, url in cover_urls.items()}
                 for mode, (name, tracks) in pools.items():
                     rewritten = []
                     for t in tracks:
                         item = dict(t)
                         if item.get('cover'):
-                            cover_urls[item['id']] = item['cover']
-                            item['cover'] = f'/music/cover/{item["id"]}'
+                            digest = cover_digests[item['id']]
+                            item['cover'] = f'/music/cover/{item["id"]}?v={digest[:12]}'
                         rewritten.append(item)
                     pools[mode] = (name, rewritten)
-                with self._media_lock:
-                    self._cover_urls = cover_urls
+            referenced_digests = set(cover_digests.values())
+            with self._media_lock:
+                self._cover_urls = cover_urls
+                for digest in self._cover_cache.keys() - referenced_digests:
+                    del self._cover_cache[digest]
+                if src.name == 'ncm':
                     self._stream_cache.clear()
+                    if not errors and cover_urls:
+                        self._prune_cover_files(referenced_digests)
             with self.queue.lock:
                 for mode, (name, tracks) in pools.items():
                     self.queue.set_pool(mode, name, tracks)
@@ -224,8 +261,14 @@ class Music:
             self.stopped.wait(1800 if self.status == 'ready' and not self.error else 60)
 
     def _cover_disk_path(self, url):
-        digest = hashlib.sha1(url.encode('utf-8')).hexdigest()[:20]
-        return self._cover_dir / f'{digest}.img'
+        return self._cover_dir / f'{_cover_digest(url)}.img'
+
+    def _prune_cover_files(self, digests):
+        with suppress(OSError):
+            for path in self._cover_dir.iterdir():
+                if path.suffix == '.part' or (path.suffix == '.img' and path.stem not in digests):
+                    with suppress(OSError):
+                        path.unlink()
 
     def _prefetch_visible_covers(self):
         snap = self.queue.snapshot()
@@ -238,8 +281,9 @@ class Music:
         with self._media_lock:
             seen, tids = set(), []
             for tid, url in self._cover_urls.items():
-                if url and url not in seen:
-                    seen.add(url)
+                key = _cover_cache_key(url)
+                if key not in seen:
+                    seen.add(key)
                     tids.append(tid)
         def worker():
             for tid in tids:
@@ -250,47 +294,59 @@ class Music:
 
     def cover_bytes(self, tid):
         with self._media_lock:
-            cached = self._cover_cache.get(tid)
-            if cached:
-                self._cover_cache.move_to_end(tid)
-                return cached
             url = self._cover_urls.get(tid)
-        if not url:
-            return None
-        disk = self._cover_disk_path(url)
-        if disk.is_file():
-            try:
+            if not url:
+                return None
+            disk = self._cover_disk_path(url)
+            digest = disk.stem
+            if digest in self._cover_cache:
+                self._cover_cache.move_to_end(digest)
+                return self._cover_cache[digest]
+            with suppress(OSError):
                 data = disk.read_bytes()
-                if data:
-                    ctype = 'image/png' if data[:8] == b'\x89PNG\r\n\x1a\n' else 'image/webp' if data[:4] == b'RIFF' else 'image/jpeg'
-                    with self._media_lock:
-                        self._cover_cache[tid] = (data, ctype)
-                        self._cover_cache.move_to_end(tid)
-                        while len(self._cover_cache) > 200:
-                            self._cover_cache.popitem(last=False)
+                ctype = _cover_image_type(data)
+                if ctype:
+                    self._remember_cover(digest, data, ctype)
                     return data, ctype
-            except OSError:
-                pass
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+                disk.unlink()
         try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
             with urllib.request.urlopen(req, timeout=10) as r:
                 data = r.read()
-                ctype = (r.headers.get('Content-Type') or 'image/jpeg').split(';')[0].strip()
         except Exception:
             return None
+        ctype = _cover_image_type(data)
+        if not ctype:
+            return None
+        with self._media_lock:
+            current_url = self._cover_urls.get(tid)
+            if not current_url or _cover_digest(current_url) != digest:
+                return None
+            # Keep writes and pruning under the same lock so pruning can't remove an active temp file.
+            self._write_cover(disk, data)
+            self._remember_cover(digest, data, ctype)
+        return data, ctype
+
+    def _write_cover(self, disk, data):
+        tmp = None
         try:
             self._cover_dir.mkdir(parents=True, exist_ok=True)
-            tmp = disk.with_suffix('.part')
-            tmp.write_bytes(data)
-            tmp.replace(disk)
+            with tempfile.NamedTemporaryFile(dir=self._cover_dir, suffix='.part', delete=False) as handle:
+                tmp = Path(handle.name)
+                handle.write(data)
+            os.replace(tmp, disk)
         except OSError:
             pass
-        with self._media_lock:
-            self._cover_cache[tid] = (data, ctype)
-            self._cover_cache.move_to_end(tid)
-            while len(self._cover_cache) > 200:
-                self._cover_cache.popitem(last=False)
-        return data, ctype
+        finally:
+            if tmp is not None:
+                with suppress(OSError):
+                    tmp.unlink(missing_ok=True)
+
+    def _remember_cover(self, digest, data, ctype):
+        self._cover_cache[digest] = (data, ctype)
+        self._cover_cache.move_to_end(digest)
+        if len(self._cover_cache) > 200:
+            self._cover_cache.popitem(last=False)
 
     def resolve_stream_url(self, tid, force=False):
         now = time.monotonic()

@@ -1,4 +1,6 @@
 """Offline tests: temporary configuration files and fake NCM responses, no login required."""
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import http.client
 import io
 import json
@@ -277,6 +279,10 @@ class ProcessTests(unittest.TestCase):
 
 
 class MusicTests(unittest.TestCase):
+    jpeg = b'\xff\xd8\xfftest jpeg'
+    png = b'\x89PNG\r\n\x1a\ntest png'
+    cover_url = 'http://p3.music.126.net/abc/123.jpg?param=240y240'
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -286,11 +292,198 @@ class MusicTests(unittest.TestCase):
             self.music = server.Music(self.settings)
         self.music.loader.join(1)
         self.addCleanup(self.music.stopped.set)
+        self.addCleanup(self.music._cover_pool.shutdown)
+        self.music._cover_dir = Path(self.temp.name) / 'covers'
         self.ncm = mock.Mock(name='fake_ncm')
         self.ncm.name = 'ncm'
         self.ncm.ping.return_value = True
         self.ncm.playlist.side_effect = lambda pid: ('list-' + pid, [{'id': pid, 'name': 'song'}])
         self.ncm.liked_playlist_id.return_value = '99'
+
+    def load_covers(self, *urls):
+        self.settings.night_id = '11'
+        self.ncm.playlist.return_value = ('covers', [
+            {'id': str(tid), 'cover': url} for tid, url in enumerate(urls, 1)
+        ])
+        self.ncm.playlist.side_effect = None
+        with mock.patch.object(self.music, '_pick_source', return_value=self.ncm), \
+                mock.patch.object(self.music, '_prefetch_visible_covers'), \
+                mock.patch.object(self.music, '_prefetch_all_covers'):
+            self.music.load()
+
+    def test_rotating_cdn_covers_share_disk_file_and_prefetch(self):
+        rotated = 'https://p4.music.126.net/abc/123.jpg?param=240y240'
+        digest = hashlib.sha1(b'music.126.net/abc/123.jpg?param=240y240').hexdigest()[:20]
+        disk = self.music._cover_disk_path(self.cover_url)
+        self.assertEqual(disk, self.music._cover_dir / f'{digest}.img')
+        self.assertEqual(self.music._cover_disk_path(rotated), disk)
+        self.assertEqual(self.music._cover_disk_path(rotated.replace('p4.', '')), disk)
+        self.assertNotEqual(self.music._cover_disk_path(rotated.replace('240y240', '480y480')), disk)
+        self.assertNotEqual(self.music._cover_disk_path(rotated.replace('p4.', 'not-')), disk)
+        self.assertNotEqual(self.music._cover_disk_path('http://images.test/a'),
+                            self.music._cover_disk_path('https://images.test/a'))
+
+        self.load_covers(self.cover_url, rotated)
+        cover = f'/music/cover/1?v={digest[:12]}'
+        self.assertEqual({track['cover'] for track in self.music.queue.pools['night']},
+                         {cover, f'/music/cover/2?v={digest[:12]}'})
+        with mock.patch.object(server.urllib.request, 'urlopen', return_value=io.BytesIO(self.jpeg)) as fetch:
+            with mock.patch.object(self.music._cover_pool, 'submit', side_effect=lambda worker: worker()), \
+                    mock.patch.object(self.music, 'cover_bytes', wraps=self.music.cover_bytes) as prefetch:
+                self.music._prefetch_all_covers()
+            prefetch.assert_called_once_with('1')
+            self.load_covers(rotated)
+            self.assertEqual(self.music.queue.current()['cover'], cover)
+            self.music._cover_cache.clear()
+            self.assertEqual(self.music.cover_bytes('1'), (self.jpeg, 'image/jpeg'))
+        fetch.assert_called_once()
+        self.assertEqual(list(self.music._cover_dir.iterdir()), [disk])
+
+    def test_cover_reload_serves_new_image_at_versioned_http_url(self):
+        class TestHandler(server.Handler):
+            music = self.music
+
+        with server.ThreadingHTTPServer(('127.0.0.1', 0), TestHandler) as httpd:
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            connection = http.client.HTTPConnection('127.0.0.1', httpd.server_port, timeout=5)
+            try:
+                urls = (self.cover_url, 'https://p3.music.126.net/abc/replacement.png')
+                with mock.patch.object(server.urllib.request, 'urlopen',
+                                       side_effect=[io.BytesIO(self.jpeg), io.BytesIO(self.png)]) as fetch:
+                    for url, data, ctype in zip(urls, (self.jpeg, self.png), ('image/jpeg', 'image/png')):
+                        self.load_covers(url)
+                        versioned_url = self.music.queue.current()['cover']
+                        digest = self.music._cover_disk_path(url).stem
+                        self.assertEqual(versioned_url, f'/music/cover/1?v={digest[:12]}')
+                        connection.request('GET', versioned_url)
+                        result = connection.getresponse()
+                        self.assertEqual(result.status, 200)
+                        self.assertEqual(result.getheader('Content-Type'), ctype)
+                        self.assertEqual(result.getheader('Cache-Control'), 'max-age=86400')
+                        self.assertEqual(result.read(), data)
+                        self.assertEqual(list(self.music._cover_cache), [digest])
+                self.assertEqual([call.args[0].full_url for call in fetch.call_args_list], list(urls))
+                self.load_covers(None)
+                self.assertIsNone(self.music.cover_bytes('1'))
+                self.assertFalse(self.music._cover_cache)
+            finally:
+                connection.close()
+                httpd.shutdown()
+                thread.join(5)
+
+    def test_invalid_upstream_covers_are_not_cached(self):
+        self.load_covers(self.cover_url)
+        disk = self.music._cover_disk_path(self.cover_url)
+        for data in (b'', b'<html>upstream error</html>', b'RIFF\x04\x00\x00\x00WAVE'):
+            with self.subTest(data=data):
+                upstream = io.BytesIO(data)
+                upstream.headers = {'Content-Type': 'image/jpeg'}
+                with mock.patch.object(server.urllib.request, 'urlopen', return_value=upstream):
+                    self.assertIsNone(self.music.cover_bytes('1'))
+                self.assertFalse(self.music._cover_cache)
+                self.assertFalse(disk.exists())
+
+    def test_corrupt_disk_covers_are_removed_and_replaced(self):
+        self.load_covers(self.cover_url)
+        disk = self.music._cover_disk_path(self.cover_url)
+        disk.parent.mkdir()
+        for corrupt, valid, ctype in (
+            (b'', b'GIF87atest', 'image/gif'),
+            (b'<html>bad cache</html>', b'GIF89atest', 'image/gif'),
+            (b'RIFF\x04\x00\x00\x00WAVE', b'RIFF\x04\x00\x00\x00WEBP', 'image/webp'),
+        ):
+            with self.subTest(corrupt=corrupt):
+                self.music._cover_cache.clear()
+                disk.write_bytes(corrupt)
+
+                def fetch_cover(*args, **kwargs):
+                    self.assertFalse(disk.exists())
+                    return io.BytesIO(valid)
+
+                with mock.patch.object(server.urllib.request, 'urlopen', side_effect=fetch_cover) as fetch:
+                    self.assertEqual(self.music.cover_bytes('1'), (valid, ctype))
+                fetch.assert_called_once()
+                self.assertEqual(disk.read_bytes(), valid)
+                self.music._cover_cache.clear()
+                with mock.patch.object(server.urllib.request, 'urlopen') as fetch:
+                    self.assertEqual(self.music.cover_bytes('1'), (valid, ctype))
+                fetch.assert_not_called()
+
+    def test_concurrent_cover_fetches_use_unique_temp_files(self):
+        self.load_covers(self.cover_url)
+        disk = self.music._cover_disk_path(self.cover_url)
+        both_fetching = threading.Barrier(2)
+
+        def fetch_cover(*args, **kwargs):
+            both_fetching.wait(timeout=5)
+            return io.BytesIO(self.jpeg)
+
+        with mock.patch.object(server.urllib.request, 'urlopen', side_effect=fetch_cover), \
+                mock.patch.object(server.os, 'replace', wraps=os.replace) as replace, \
+                ThreadPoolExecutor(max_workers=2) as pool:
+            calls = [pool.submit(self.music.cover_bytes, '1') for _ in range(2)]
+            self.assertEqual([call.result(timeout=10) for call in calls], [(self.jpeg, 'image/jpeg')] * 2)
+        temps = [call.args[0] for call in replace.call_args_list]
+        self.assertEqual(len(set(temps)), 2)
+        self.assertTrue(all(path.suffix == '.part' and path.parent == disk.parent for path in temps))
+        self.assertEqual(list(disk.parent.iterdir()), [disk])
+        self.assertEqual(disk.read_bytes(), self.jpeg)
+
+    def test_cover_write_failure_cleans_temp_file(self):
+        self.load_covers(self.cover_url)
+        with mock.patch.object(server.urllib.request, 'urlopen', return_value=io.BytesIO(self.jpeg)), \
+                mock.patch.object(server.os, 'replace', side_effect=OSError):
+            self.assertEqual(self.music.cover_bytes('1'), (self.jpeg, 'image/jpeg'))
+        self.assertEqual(list(self.music._cover_dir.iterdir()), [])
+
+    def test_in_flight_download_cannot_restore_old_cover_after_reload(self):
+        self.load_covers(self.cover_url)
+        fetching = threading.Event()
+        finish = threading.Event()
+
+        def fetch_cover(*args, **kwargs):
+            fetching.set()
+            if not finish.wait(timeout=5):
+                raise TimeoutError('cover reload did not finish')
+            return io.BytesIO(self.jpeg)
+
+        with mock.patch.object(server.urllib.request, 'urlopen', side_effect=fetch_cover), \
+                ThreadPoolExecutor(max_workers=1) as pool:
+            old_cover = pool.submit(self.music.cover_bytes, '1')
+            self.assertTrue(fetching.wait(timeout=5))
+            self.load_covers('https://p3.music.126.net/abc/new.png')
+            finish.set()
+            self.assertIsNone(old_cover.result(timeout=5))
+        self.assertFalse(self.music._cover_disk_path(self.cover_url).exists())
+        self.assertFalse(self.music._cover_cache)
+
+    def test_prunes_cover_files_only_on_clean_ncm_load_with_covers(self):
+        referenced = self.music._cover_disk_path(self.cover_url)
+        self.music._cover_dir.mkdir()
+        orphan = self.music._cover_disk_path('https://p4.music.126.net/abc/old.jpg')
+        stale_temp = self.music._cover_dir / 'stale.part'
+        other_file = self.music._cover_dir / 'keep.txt'
+        for path in (referenced, orphan, stale_temp, other_file):
+            path.write_bytes(self.jpeg)
+
+        self.settings.night_id, self.settings.fav_id = '11', '22'
+        self.ncm.playlist.side_effect = [
+            SourceError('offline'), ('covers', [{'id': '1', 'cover': self.cover_url}])
+        ]
+        with mock.patch.object(self.music, '_pick_source', return_value=self.ncm), \
+                mock.patch.object(self.music, '_prefetch_visible_covers'), \
+                mock.patch.object(self.music, '_prefetch_all_covers'):
+            self.music.load()
+        self.assertIn('offline', self.music.error)
+        self.assertEqual(set(self.music._cover_dir.iterdir()), {referenced, orphan, stale_temp, other_file})
+
+        self.settings.fav_id = ''
+        self.load_covers()
+        self.assertEqual(set(self.music._cover_dir.iterdir()), {referenced, orphan, stale_temp, other_file})
+        self.load_covers(self.cover_url)
+        self.assertIsNone(self.music.error)
+        self.assertEqual(set(self.music._cover_dir.iterdir()), {referenced, other_file})
 
     def test_auto_accepts_any_configured_id(self):
         for key in ('night_id', 'fav_id', 'uid'):
