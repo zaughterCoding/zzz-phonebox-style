@@ -32,6 +32,7 @@ import re
 import mimetypes
 import os
 import socket
+import subprocess
 from pathlib import Path
 import tempfile
 import threading
@@ -669,6 +670,10 @@ class Handler(BaseHTTPRequestHandler):
                 if body.get('bridge'):
                     launcher.set_bridge(body['bridge'])
                 return self._send(200, dict(launcher.run_build(), state=self._launcher_state()))
+            if route == ('/launcher/api/shutdown', 'POST'):
+                log('stop requested from the launcher')
+                threading.Thread(target=self.server.shutdown, daemon=True).start()
+                return self._send(200, {'ok': True})
             if route == ('/launcher/api/adb', 'POST'):
                 return self._send(200, launcher.adb_reverse(_resolve_adb(s.adb_path), s.port))
             return self._send(404, {'error': 'not found'})
@@ -882,6 +887,36 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, data, ctype, {'Cache-Control': cache})
 
 
+class AdbReverseWatcher:
+    """Keeps `adb reverse tcp:<port>` on every USB phone: unplugging the cable drops the rule, so without this the
+    phone pages lose the bridge until someone runs adb reverse again. Polls quietly; no adb means nothing happens."""
+    INTERVAL = 3
+
+    def __init__(self, settings):
+        self.settings = settings
+        self.stopped = threading.Event()
+        self._adb, self._next_resolve = None, 0.0
+
+    def start(self):
+        threading.Thread(target=self._loop, name='adb-reverse', daemon=True).start()
+
+    def _loop(self):
+        while not self.stopped.wait(self.INTERVAL):
+            now = time.monotonic()
+            if not self._adb and now >= self._next_resolve:
+                self._adb = _resolve_adb(self.settings.adb_path)
+                self._next_resolve = now + 30
+            if not self._adb:
+                continue
+            try:
+                for serial in launcher.ensure_reverse(self._adb, self.settings.port):
+                    log(f'adb reverse tcp:{self.settings.port} -> {serial}')
+            except FileNotFoundError:
+                self._adb = None
+            except (OSError, subprocess.SubprocessError):
+                pass
+
+
 class BridgeServer(ThreadingHTTPServer):
     """Owns its port exclusively. On Windows SO_REUSEADDR lets a second bridge bind the same port while the old one
     keeps answering, so a stale bridge would silently serve old code; fail loudly instead."""
@@ -898,6 +933,7 @@ def serve(settings):
     Handler.phone_battery = PhoneBatteryMonitor(settings)
     Handler.antigravity_quota = AntigravityQuotaMonitor(settings)
     Handler.music = Music(settings)
+    adb_watch = AdbReverseWatcher(settings)
     httpd = None
     try:
         try:
@@ -909,10 +945,12 @@ def serve(settings):
         log(f'zzz-bridge on http://{settings.host}:{settings.port}  ({settings.describe()})')
         log(f'launcher: http://127.0.0.1:{settings.port}/launcher/')
         log(f'preview: http://127.0.0.1:{settings.port}/preview/')
+        adb_watch.start()
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        adb_watch.stopped.set()
         m = Handler.music
         m.stopped.set()
         with m.config_lock:

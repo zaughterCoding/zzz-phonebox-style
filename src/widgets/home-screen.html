@@ -363,7 +363,7 @@
     };
     back.onerror = function () {
       list = list.filter(function (p) { return p !== path; }); cur = -1;
-      if (list.length) shuffle(); else fallbackBg();
+      if (list.length) shuffle(); else { fallbackBg(); ZZZ.suspect(function () { if (!list.length) loadList(); }); }
     };
     back.src = ZZZ.asset(path);
   }
@@ -398,6 +398,7 @@
     }, function () {
       if (!layers[front].classList.contains('on')) fallbackBg();
       setTimeout(function () { if (!list.length) loadList(); }, 30000); // the bridge may start later
+      ZZZ.suspect(function () { if (!list.length) loadList(); });
     });
   }
   function nextArt() { if (list.length) shuffle(); else loadList(); }
@@ -430,13 +431,16 @@
     if (tkImg.tagName.toLowerCase() !== 'img') { var img = document.createElement('img'); img.alt = ''; tkImg.replaceWith(img); tkImg = img; }
     (function next(k) {
       var url = k < cands.length ? ZZZ.asset(cands[k]) : '';
-      if (!url) return fallbackTicket(m);
+      if (!url) { ZZZ.suspect(function () { if (tkMonth === m) loadTicket(m); }); return fallbackTicket(m); }
       tkImg.onerror = function () { next(k + 1); };
       tkImg.src = url;
     })(0);
   }
-  ZZZ.api('/api/local-assets/tickets').then(function (r) { tkMap = (r && r.months) || null; }, function () {})
-    .then(function () { loadTicket(new Date().getMonth() + 1); });
+  function loadTickets() {
+    return ZZZ.api('/api/local-assets/tickets').then(function (r) { tkMap = (r && r.months) || null; }, function () {});
+  }
+  loadTickets().then(function () { loadTicket(new Date().getMonth() + 1); });
+  ZZZ.onBridgeBack(function () { loadTickets().then(function () { loadTicket(tkMonth || new Date().getMonth() + 1); }); });
   // the click target is the solid ticket body only, so the PNG's transparent margins never swallow stage taps
   $('tkHit').onclick = function () { ZZZ.goto(ZZZ.page('work')); };
 

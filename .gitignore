@@ -8,6 +8,7 @@ scripts/zzz_bridge/.state.json
 
 # build output
 dist/
+logs/
 __pycache__/
 *.pyc
 

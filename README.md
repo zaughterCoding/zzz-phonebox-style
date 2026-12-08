@@ -195,14 +195,16 @@ git clone https://github.com/zaughterCoding/zzz-phonebox-style.git
 1. 首次运行时从模板生成 `theme.config.json` 与 `.env`；
 2. 构建 PhoneBox 导入包 `dist/zzz-pages.json`；
 3. 如果手机已用 USB 连接电脑，自动执行 `adb reverse` 端口映射；
-4. 启动本地桥接服务 `zzz-bridge`（端口 `37280`）；
+4. 在**后台**启动本地桥接服务 `zzz-bridge`（端口 `37280`，无窗口，日志写入 `logs/bridge.log`）；
 5. 自动在浏览器打开 **启动器** <http://127.0.0.1:37280/launcher/>。
 
 <p align="center"><img src="docs/images/console.jpg" alt="双击 start.bat 后的命令行窗口输出" width="760"></p>
 
 > [!IMPORTANT]
-> **这个黑色窗口就是桥接服务本身，使用期间请保持打开**；关闭窗口 = 停止服务，手机上的图片、字体与音乐会随之离线。
+> 桥接服务在**后台**运行，命令行窗口可以直接关掉。每次开机后双击一次 `start.bat` 即可；
+> 之后插拔 USB 线、重新进入手机 PhoneBox，页面都会自动重连并补齐图片，无需任何操作。
 > 重复双击 `start.bat` 不会启动第二个服务，而是直接打开已在运行的启动器。
+> 要停止服务：双击 `stop.bat`（macOS / Linux 运行 `./stop.sh`），或在启动器 03 区点 **停止桥接**。
 
 ### 第 3 步：在启动器里完成配置
 
@@ -250,6 +252,7 @@ start.bat --mock            # 使用内置示例歌曲
 start.bat --pc              # 电脑用 mpv 出声
 start.bat --no-browser      # 不自动打开启动器
 start.bat --no-adb          # 不尝试 adb reverse
+start.bat --foreground      # 桥接留在当前窗口前台运行（Ctrl+C 停止），便于调试
 ```
 
 </details>
@@ -295,16 +298,10 @@ start.bat --no-adb          # 不尝试 adb reverse
 <summary><b>方式 A：USB 连接（推荐 · 最稳定）</b></summary>
 
 1. 手机开启「USB 调试」并信任当前电脑，用数据线连接。
-2. 双击 `start.bat` 时会**自动**执行一次 `adb reverse`；之后若拔插过手机，在启动器 03 区点 **USB 端口映射** 即可恢复。
+2. 桥接运行期间会**自动维持** `adb reverse tcp:37280`：手机插上（或拔插后重新插上）几秒内就会恢复映射，无需手动操作。
 3. 启动器 03 区的地址保持默认 `http://127.0.0.1:37280`。
 
-想让映射在手机拔插后**自动恢复**，可另开一个窗口运行守护脚本：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\adb-reverse.ps1 -Watch
-```
-
-macOS / Linux 使用 `scripts/adb-reverse.sh`。找不到 `adb` 时，在 `.env` 设置 `ADB_PATH`（或给脚本传 `-Adb <adb.exe 路径>`）。PhoneBox 只管理它自己的 `tcp:8765` 规则，不会干扰 `37280`。
+找不到 `adb` 时，在 `.env` 设置 `ADB_PATH`。PhoneBox 只管理它自己的 `tcp:8765` 规则，不会干扰 `37280`。不运行桥接、只想单独维持映射时，也可以用 `scripts\adb-reverse.ps1 -Watch`（macOS / Linux：`scripts/adb-reverse.sh`）。
 
 </details>
 
@@ -312,7 +309,7 @@ macOS / Linux 使用 `scripts/adb-reverse.sh`。找不到 `adb` 时，在 `.env`
 <summary><b>方式 B：Wi-Fi 局域网</b></summary>
 
 1. 用记事本打开项目根目录的 `.env`，把 `BRIDGE_HOST=127.0.0.1` 改为 `BRIDGE_HOST=0.0.0.0`，并在系统防火墙放行入站 TCP `37280`。
-2. 关闭 `start.bat` 窗口后重新双击，让新的监听地址生效。
+2. 双击 `stop.bat` 停止桥接，再重新双击 `start.bat`，让新的监听地址生效。
 3. 在启动器 03 区填入电脑的局域网地址（如 `http://192.168.1.20:37280`），点 **保存并重新构建**。
 4. 到 PhoneBox 重新导入 `dist/zzz-pages.json`。
 
@@ -575,7 +572,7 @@ python scripts/build.py --inline                             # 将 inlineAssets 
 <summary><b>浏览器没有自动打开启动器 / 启动器打不开</b></summary>
 
 - 手动访问 <http://127.0.0.1:37280/launcher/>。
-- 确认 `start.bat` 窗口仍然开着且没有报错；关闭窗口会停止服务。
+- 重新双击 `start.bat`：它会启动桥接，或在已运行时直接打开启动器；启动失败时窗口会显示 `logs/bridge.log` 的最后几行。
 - 启动器只允许本机访问，用手机或其他电脑打开会被拒绝，这是预期行为。
 
 </details>
@@ -592,10 +589,10 @@ python scripts/build.py --inline                             # 将 inlineAssets 
 <summary><b>图片都是占位图、字体没生效，或音乐页一直显示 OFFLINE</b></summary>
 
 说明手机尚未连通 `zzz-bridge`：
-1. 确认电脑上的 `start.bat` 窗口仍在运行，启动器顶部「桥接」显示在线。
-2. USB 模式：在启动器 03 区点 **USB 端口映射**（或运行 `adb reverse --list`，应包含 `tcp:37280 tcp:37280`）；拔插频繁可运行 `adb-reverse.ps1 -Watch` 守护。
+1. 确认桥接在运行：启动器顶部「桥接」显示在线（没有就重新双击 `start.bat`）。
+2. USB 模式：桥接会自动维持映射；仍不通时运行 `adb devices` 确认手机已授权 USB 调试，`adb reverse --list` 应包含 `tcp:37280 tcp:37280`。
 3. Wi-Fi 模式：确认 `.env` 中 `BRIDGE_HOST=0.0.0.0`、防火墙放行 37280，且启动器 03 区填的是电脑当前局域网 IP（改完需重新构建并导入）。
-4. 手机浏览器访问 `http://127.0.0.1:37280/healthz` 自检；字体需先运行 `python scripts/fetch-fonts.py`。组件每 10 秒自动重连。
+4. 手机浏览器访问 `http://127.0.0.1:37280/healthz` 自检；字体需先运行 `python scripts/fetch-fonts.py`。桥接恢复后，页面会在几秒内自动重新加载图片与数据，无需刷新。
 
 </details>
 
@@ -631,7 +628,8 @@ python scripts/build.py --inline                             # 将 inlineAssets 
 
 ```text
 zzz-phonebox-style/
-├─ start.bat / start.sh         一键启动：生成配置 → 构建 → adb reverse → 启动桥接 → 打开启动器
+├─ start.bat / start.sh         一键启动：生成配置 → 构建 → 后台启动桥接（自动维持 adb reverse）→ 打开启动器
+├─ stop.bat / stop.sh           停止后台桥接
 ├─ theme.config.example.json    主题配置模板（首次启动自动复制为 theme.config.json，已忽略）
 ├─ .env.example                 桥接服务模板（首次启动自动复制为 .env，含机密，已忽略）
 ├─ src/

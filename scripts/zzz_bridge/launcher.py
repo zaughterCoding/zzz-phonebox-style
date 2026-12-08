@@ -220,3 +220,26 @@ def adb_reverse(adb, port):
         return {'ok': r.returncode == 0, 'output': out or f'tcp:{port} -> tcp:{port} OK'}
     except (OSError, subprocess.SubprocessError) as e:
         return {'ok': False, 'output': f'adb failed: {e.__class__.__name__}'}
+
+
+def _adb(adb, *args, timeout=5):
+    return subprocess.run([adb, *args], stdin=subprocess.DEVNULL, capture_output=True, encoding='utf-8',
+                          errors='replace', timeout=timeout, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+
+
+def ensure_reverse(adb, port):
+    """Add `adb reverse tcp:port tcp:port` on every connected phone that lacks it (a replugged phone loses it).
+    Returns the serials it was added to; never touches other rules (PhoneBox keeps its own tcp:8765)."""
+    added = []
+    devices = _adb(adb, 'devices')
+    for line in devices.stdout.splitlines()[1:]:
+        parts = line.split()
+        if len(parts) < 2 or parts[1] != 'device':
+            continue
+        serial = parts[0]
+        rules = _adb(adb, '-s', serial, 'reverse', '--list')
+        if rules.returncode == 0 and re.search(rf'\btcp:{port}\s+tcp:{port}\b', rules.stdout):
+            continue
+        if _adb(adb, '-s', serial, 'reverse', f'tcp:{port}', f'tcp:{port}', timeout=10).returncode == 0:
+            added.append(serial)
+    return added

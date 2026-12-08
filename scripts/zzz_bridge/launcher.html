@@ -103,8 +103,9 @@
     </div>
     <div class="row" style="margin-top:12px">
       <button id="adb" type="button">USB 端口映射（adb reverse）</button>
+      <button id="stopBridge" type="button">停止桥接</button>
       <a class="button" href="/dist/zzz-pages.json" download="zzz-pages.json">下载导入包</a>
-      <small>修改地址或主题源码后重新构建，再到 PhoneBox 重新导入。</small>
+      <small>修改地址或主题源码后重新构建，再到 PhoneBox 重新导入。桥接在后台运行（日志 logs/bridge.log），USB 重新插拔后会自动恢复端口映射；不用时点「停止桥接」或运行 stop.bat。</small>
     </div>
     <pre id="buildOut" hidden></pre>
   </section>
@@ -227,6 +228,14 @@
     const out = el('buildOut'); out.hidden = false; out.textContent = 'adb reverse…';
     try { const r = await call('/launcher/api/adb', { json: {} }); out.textContent = (r.ok ? '✓ ' : '✗ ') + r.output; }
     catch (e) { out.textContent = '✗ ' + e.message; }
+  });
+
+  el('stopBridge').onclick = () => busy([el('stopBridge')], async () => {
+    if (!confirm('停止后台桥接？手机上的主题页面将无法加载图片和数据，直到再次运行 start.bat。')) return;
+    const out = el('buildOut'); out.hidden = false;
+    try { await call('/launcher/api/shutdown', { json: {} }); out.textContent = '✓ 桥接已停止。再次运行 start.bat 即可重新启动。'; }
+    catch (e) { out.textContent = '✗ ' + e.message; }
+    setTimeout(() => refresh(false), 1500);
   });
 
   refresh(true);

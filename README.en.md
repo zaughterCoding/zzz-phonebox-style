@@ -196,14 +196,16 @@ git clone https://github.com/zaughterCoding/zzz-phonebox-style.git
 1. Create `theme.config.json` and `.env` from the templates on first run;
 2. Build the PhoneBox import bundle `dist/zzz-pages.json`;
 3. Run `adb reverse` if the phone is connected over USB;
-4. Start the local bridge `zzz-bridge` (port `37280`);
+4. Start the local bridge `zzz-bridge` **in the background** (port `37280`, no window, log in `logs/bridge.log`);
 5. Open the **launcher** at <http://127.0.0.1:37280/launcher/> in your browser.
 
 <p align="center"><img src="docs/images/console.jpg" alt="Console window after double-clicking start.bat" width="760"></p>
 
 > [!IMPORTANT]
-> **This console window is the bridge itself: keep it open while you use the theme.** Closing it stops the service, and the phone loses its images, fonts and music.
+> The bridge runs **in the background**, so the console window can be closed. Double-click `start.bat` once after each boot;
+> after that, replugging the USB cable or reopening PhoneBox on the phone reconnects on its own and fills in the images.
 > Double-clicking `start.bat` again does not start a second bridge; it just opens the launcher of the one already running.
+> To stop the service: double-click `stop.bat` (`./stop.sh` on macOS / Linux) or click **停止桥接** in launcher section 03.
 
 ### Step 3: Configure in the launcher
 
@@ -251,6 +253,7 @@ start.bat --mock            # built-in sample songs
 start.bat --pc              # play through mpv on the PC
 start.bat --no-browser      # don't open the launcher
 start.bat --no-adb          # don't try adb reverse
+start.bat --foreground      # keep the bridge in this window (Ctrl+C stops it), handy for debugging
 ```
 
 </details>
@@ -296,16 +299,10 @@ The pages on the phone load images, fonts and music from `zzz-bridge` on the PC 
 <summary><b>Option A: USB (recommended, most stable)</b></summary>
 
 1. Enable USB debugging on the phone, trust this PC and plug it in.
-2. `start.bat` runs `adb reverse` **automatically**. If you replug the phone later, click **USB 端口映射** in launcher section 03.
+2. While it runs, the bridge **keeps** `adb reverse tcp:37280` in place by itself: plug the phone in (or replug it) and the mapping is back within seconds.
 3. Keep the default `http://127.0.0.1:37280` in section 03.
 
-To restore the mapping **automatically** after every replug, run the watcher in another window:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\adb-reverse.ps1 -Watch
-```
-
-On macOS / Linux use `scripts/adb-reverse.sh`. If `adb` isn't found, set `ADB_PATH` in `.env` (or pass `-Adb <path to adb.exe>`). PhoneBox only manages its own `tcp:8765` rule and leaves `37280` alone.
+If `adb` isn't found, set `ADB_PATH` in `.env`. PhoneBox only manages its own `tcp:8765` rule and leaves `37280` alone. To keep only the mapping without the bridge, `scripts\adb-reverse.ps1 -Watch` (macOS / Linux: `scripts/adb-reverse.sh`) still works.
 
 </details>
 
@@ -313,7 +310,7 @@ On macOS / Linux use `scripts/adb-reverse.sh`. If `adb` isn't found, set `ADB_PA
 <summary><b>Option B: Wi-Fi</b></summary>
 
 1. Open `.env` in the project root with a text editor, change `BRIDGE_HOST=127.0.0.1` to `BRIDGE_HOST=0.0.0.0`, and allow inbound TCP `37280` in the firewall.
-2. Close the `start.bat` window and double-click it again so the new address takes effect.
+2. Double-click `stop.bat`, then `start.bat` again so the new address takes effect.
 3. In launcher section 03 enter the PC's LAN address (for example `http://192.168.1.20:37280`) and click **保存并重新构建**.
 4. Import `dist/zzz-pages.json` into PhoneBox again.
 
@@ -576,7 +573,7 @@ CLI flags (`--host`, `--port`, `--mock`, `--pc`, `--no-ncm-spawn`, `--env <path>
 <summary><b>The launcher doesn't open</b></summary>
 
 - Open <http://127.0.0.1:37280/launcher/> by hand.
-- Make sure the `start.bat` window is still open and shows no error; closing it stops the service.
+- Double-click `start.bat` again: it starts the bridge, or just opens the launcher if one is running; when the start fails the window shows the last lines of `logs/bridge.log`.
 - The launcher only accepts requests from this PC, so opening it from the phone or another computer is refused by design.
 
 </details>
@@ -593,10 +590,10 @@ CLI flags (`--host`, `--port`, `--mock`, `--pc`, `--no-ncm-spawn`, `--env <path>
 <summary><b>Only placeholder art loads, fonts look wrong, or Music stays OFFLINE</b></summary>
 
 The phone cannot reach `zzz-bridge`:
-1. Make sure the `start.bat` window is still running and the launcher shows the bridge online.
-2. USB mode: click **USB 端口映射** in launcher section 03 (or check `adb reverse --list` for `tcp:37280 tcp:37280`); run `adb-reverse.ps1 -Watch` if you replug often.
+1. Make sure the bridge runs: the launcher shows it online (if not, double-click `start.bat` again).
+2. USB mode: the bridge keeps the mapping itself; if it still fails, check `adb devices` (USB debugging authorized) and `adb reverse --list` for `tcp:37280 tcp:37280`.
 3. Wi-Fi mode: check `BRIDGE_HOST=0.0.0.0` in `.env`, the firewall rule for TCP `37280`, and that launcher section 03 has the PC's current LAN IP (rebuild and re-import after changing it).
-4. Test `http://127.0.0.1:37280/healthz` on the phone browser; run `python scripts/fetch-fonts.py` for OFL fonts.
+4. Test `http://127.0.0.1:37280/healthz` on the phone browser; run `python scripts/fetch-fonts.py` for OFL fonts. Once the bridge is back, the pages reload their images and data within seconds; no refresh needed.
 
 </details>
 
@@ -624,7 +621,8 @@ The phone cannot reach `zzz-bridge`:
 
 ```text
 zzz-phonebox-style/
-├─ start.bat / start.sh         One-click start: configs → build → adb reverse → bridge → launcher
+├─ start.bat / start.sh         One-click start: configs → build → background bridge (keeps adb reverse) → launcher
+├─ stop.bat / stop.sh           Stop the background bridge
 ├─ theme.config.example.json    Theme config template (copied to theme.config.json on first start, git-ignored)
 ├─ .env.example                 Bridge env template (copied to .env on first start, secrets, git-ignored)
 ├─ src/

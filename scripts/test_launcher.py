@@ -72,5 +72,41 @@ class LauncherTest(unittest.TestCase):
                 launcher.validate_http_url(bad)
 
 
+class EnsureReverseTest(unittest.TestCase):
+    """ensure_reverse adds tcp:<port> only on online phones that lack it, and leaves other rules alone."""
+
+    def run_with(self, outputs):
+        calls = []
+
+        def fake(adb, *args, timeout=5):
+            calls.append(args)
+            out = outputs.get(args, '')
+            return type('R', (), {'returncode': 0, 'stdout': out})()
+
+        saved, launcher._adb = launcher._adb, fake
+        try:
+            return launcher.ensure_reverse('adb', 37280), calls
+        finally:
+            launcher._adb = saved
+
+    def test_adds_missing_rule_only(self):
+        added, calls = self.run_with({
+            ('devices',): 'List of devices attached\nAAA\tdevice\nBBB\tdevice\nCCC\tunauthorized\n',
+            ('-s', 'AAA', 'reverse', '--list'): 'UsbFfs tcp:8765 tcp:6211\n',
+            ('-s', 'BBB', 'reverse', '--list'): 'UsbFfs tcp:37280 tcp:37280\n',
+        })
+        self.assertEqual(added, ['AAA'])
+        self.assertIn(('-s', 'AAA', 'reverse', 'tcp:37280', 'tcp:37280'), calls)
+        self.assertFalse(any(c[:2] == ('-s', 'CCC') for c in calls))
+        self.assertFalse(any('--remove' in c or '--remove-all' in c for c in calls))
+
+    def test_other_port_with_same_prefix_is_not_a_match(self):
+        added, _ = self.run_with({
+            ('devices',): 'List of devices attached\nAAA\tdevice\n',
+            ('-s', 'AAA', 'reverse', '--list'): 'UsbFfs tcp:372801 tcp:372801\n',
+        })
+        self.assertEqual(added, ['AAA'])
+
+
 if __name__ == '__main__':
     unittest.main()

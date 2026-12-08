@@ -111,7 +111,63 @@
         img.src = url;
       }
     }
+    // nothing loaded: if that is because the bridge is down, try the whole list again once it is back
+    var shown = fallback;
+    fallback = function () {
+      suspect(function () { if (!stale() && box.isConnected) media(box, paths, shown); });
+      return shown ? shown() : document.createTextNode('');
+    };
     next();
+  }
+
+  /*
+   * Bridge recovery. The phone page usually opens before the PC bridge is running (or while USB is unplugged), so
+   * one-shot loads would fail for good. A failed load calls suspect(retry): one /healthz probe decides whether the
+   * bridge is down (else the file is simply missing and nothing is retried); while down, /healthz is polled and every
+   * queued retry plus every onBridgeBack listener runs once it answers again.
+   */
+  var bridgeDown = false, probing = false, probeQueue = [], downQueue = [], backListeners = [], pollTimer = null;
+  function healthy() {
+    if (!bridge) return Promise.resolve(false);
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 4000);
+    return fetch(bridge + '/healthz', { cache: 'no-store', signal: ctl && ctl.signal })
+      .then(function (r) { clearTimeout(t); return r.ok; }, function () { clearTimeout(t); return false; });
+  }
+  function suspect(retry) {
+    if (!bridge) return;
+    if (bridgeDown) { if (retry) downQueue.push(retry); return; }
+    if (retry) probeQueue.push(retry);
+    if (probing) return;
+    probing = true;
+    healthy().then(function (ok) {
+      probing = false;
+      var q = probeQueue; probeQueue = [];
+      if (ok || bridgeDown) { if (bridgeDown) downQueue = downQueue.concat(q); return; }
+      bridgeDown = true;
+      downQueue = downQueue.concat(q);
+      pollTimer = setInterval(poll, 5000);
+    });
+  }
+  function poll() {
+    if (probing) return;
+    probing = true;
+    healthy().then(function (ok) {
+      probing = false;
+      if (!ok || !bridgeDown) return;
+      bridgeDown = false;
+      clearInterval(pollTimer); pollTimer = null;
+      var q = downQueue.concat(probeQueue); downQueue = []; probeQueue = [];
+      q.concat(backListeners).forEach(function (f) { try { f(); } catch (e) { console.error(e); } });
+    });
+  }
+  /** Run fn every time the bridge comes back after being unreachable. */
+  function onBridgeBack(fn) { backListeners.push(fn); }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && bridgeDown) poll(); });
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('online', function () { if (bridgeDown) poll(); });
   }
   var lottieWaiters = null;
   function lottie(cb) {
@@ -132,7 +188,7 @@
     var t = setTimeout(function () { if (ctl) ctl.abort(); }, opts.timeout || 5000);
     return fetch(bridge + path, { method: opts.method || 'GET', signal: ctl && ctl.signal, cache: 'no-store' })
       .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); },
-            function (e) { clearTimeout(t); throw e; });
+            function (e) { clearTimeout(t); suspect(); throw e; });
   }
 
   /** Re-run fn every `ms` while the widget exists (also once now). */
@@ -323,7 +379,7 @@
 
   window.ZZZ = {
     cfg: C, pb: pb, el: el, pad: pad, dur: dur, cd: cd, clock: clock, clamp: clamp, agentCfg: agentCfg,
-    asset: asset, media: media, api: api, every: every,
+    asset: asset, media: media, api: api, every: every, suspect: suspect, onBridgeBack: onBridgeBack,
     AGENTS: AGENTS, pickLimit: pickLimit, pickDualLimits: pickDualLimits, provider: provider, pushed: pushed, agentWorkState: agentWorkState, mock: mock,
     on: function (k, f) {
       if (!bridgeQuotas || k !== 'quotas') return pb.on(k, f);
