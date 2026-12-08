@@ -18,9 +18,18 @@
   --zzz-ink: #000;              /* outlines & hard shadows */
 
   /* per-agent accent (badges, slot rims) */
-  --zzz-gemini: #4C8DFF;
+  --zzz-gemini: #B86BFF;        /* Naigimi purple-violet */
   --zzz-gpt: #10C9A0;
   --zzz-claude: #FF8A3D;
+
+  /* combat HUD bars & quest banner */
+  --zzz-hp: #88FF00;            /* HP bar = 5-hour quota left */
+  --zzz-hp-end: #D8FA00;
+  --zzz-energy-1: #5B9BFF;      /* energy bar = 7-day quota left */
+  --zzz-energy-2: #B86BFF;
+  --zzz-quest-y1: #FFE200;
+  --zzz-quest-y2: #FF8800;
+  --zzz-ui-red: #FF4A1C;        /* red-orange round UI buttons (back / menu) */
 
   /* geometry */
   --zzz-stroke: 3px;

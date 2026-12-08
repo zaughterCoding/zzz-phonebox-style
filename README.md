@@ -8,7 +8,7 @@
 
 | 页面 | 内容 |
 |---|---|
-| **ZZZ Home**（新艾利都终端主页） | 原生 Clock + Weather 组件，加上状态栏、胶片侧栏、录像带海报、底部跳转栏 |
+| **ZZZ Home**（新艾利都终端主页） | 全屏随机影画背景、用户胶囊 + 额度胶囊、月度签到票根时钟、底部图标栏 |
 | **ZZZ Quotas**（三人小队能量槽） | Antigravity / Codex / Claude Code 的剩余额度（双轨能量槽，20% 警戒线）+ 三个斜切角色展台 |
 | **ZZZ Music**（唱针音像店） | 网易云歌单：`夜鹿歌单` 随机 6 盘位、`喜爱歌单` 前 3 首 / 后 3 首，中央唱盘播放控制 |
 | **ZZZ Work**（HDD 委托任务卡） | PhoneBox 的 `work` 会话状态 + `push` 上报的任务阶段，带状态横幅和步骤进度 |
@@ -24,7 +24,7 @@
 ├─ .env.example               辅助服务配置（网易云、端口、播放引擎），复制成 .env 后修改（含密钥，已被 git 忽略）
 ├─ src/
 │  ├─ shared/                 tokens.css（全部视觉 Token）· base.css（扫描线、波纹、斜切、街机键）· zzz-core.js（运行时）
-│  ├─ widgets/*.html          7 个 Custom HTML 组件源码
+│  ├─ widgets/*.html          8 个 Custom HTML 组件源码
 │  └─ pages/*.layout.json     4 个页面的 12×6 布局
 ├─ scripts/
 │  ├─ build.py                构建 dist/zzz-pages.json
@@ -89,16 +89,23 @@ Custom HTML 组件运行在手机上，素材、字体和音乐都要从电脑�
 
 ### 页面 1 · 主页
 
-| 网格位置 | 组件 |
-|---|---|
-| 第 0 行，12×1 | 状态栏：`HDD//SYS`、操作员名、三个 AI 的剩余额度胶囊（点击跳到 Quotas 页） |
-| (0,1) 5×4 | **PhoneBox 原生 Clock**，通过 `appearance` 设置成炭灰卡片、黄绿强调色、窄体字 |
-| (5,1) 4×2 | **PhoneBox 原生 Weather**，样式同上 |
-| (5,3) 4×2 | 录像带海报（`home.posters` 轮播，点击跳到 Music 页） |
-| (9,1) 3×4 | 胶片侧栏：三个 AI 的剩余额度和会话状态（点击跳到 Work 页） |
-| 第 5 行，12×1 | 底部跳转栏：能量槽 / 音像店 / 委托 |
+整页是一个 12×6 的 `home-screen.html`：
 
-原生组件的字体只能选 PhoneBox 内置的几种（default / sans / rounded / condensed / serif / mono）；颜色和圆角已经调成主题配色。
+- **左右分栏**：左侧约 35% 是深色工业区（上方签到票根、下方天气卡），右侧约 65% 是不被遮挡的影画展台，中间一道斜切分隔线。
+- **影画展台**：从辅助服务的 `GET /api/local-assets/mindscapes` 随机取一张影画，每 `home.mindscapeSeconds`（默认 60）秒交叉淡入轮换；
+  点影画本身或底栏「换影画」可手动换。辅助服务不可用时回退到 `assets/home/poster-1.*`。
+- **顶部状态栏**：用户胶囊（`home.avatar` / `home.operator`），`Lv.` 数字和旁边的进度条显示**手机电量**
+  （`navigator.getBattery()`，或宿主推送的 `battery` / `state` 数据）；充电时变荧光绿并带 ⚡，≤20% 橙红闪烁。
+  右侧是三个 AI 的 5 小时剩余额度胶囊（点击跳 Quotas）。
+- **月度签到票根**（左上）：按当前月份取 `local-assets/check-in-tickets-v2/` 里的票根（`GET /api/local-assets/tickets`），
+  日期写在左上黑色胶囊里，时间写在虚线下方的白纸区。没有素材时画一张同尺寸的占位票根。
+- **天气卡**（左下）：订阅 PhoneBox 的 `weather` 数据（兼容 `temp` / `current.temperature_2m`、`desc` / `condition`、
+  `humidity`、`high` / `low`、`city`、`code` 等字段），没有数据时显示「等待天气同步」。
+- **底部图标栏**：换影画 / 能量槽 / 音像店 / 委托。
+
+旧的 `home-statusbar / home-filmstrip / home-poster / home-dock` 组件仍保留在 `src/widgets/`，想用旧布局可以自己在 `home.layout.json` 里引用。
+
+> `local-assets/` 是被 git 忽略的私有素材库（不可再分发），由辅助服务的 `/local-assets/<path>` 提供，**不要**复制到 `assets/`。
 
 ### 页面 2 · AI Quotas
 

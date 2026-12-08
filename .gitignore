@@ -21,3 +21,6 @@ assets/**/*.json
 assets/fonts/*.ttf
 assets/fonts/*.woff2
 assets/vendor/*.js
+
+# local-only private material library (never commit or redistribute)
+local-assets/

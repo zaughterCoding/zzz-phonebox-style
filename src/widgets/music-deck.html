@@ -1,113 +1,162 @@
 <!--ZZZ:HEAD-->
 <style>
   body { background: var(--zzz-bg); }
-  .deck { height: 100%; display: grid; grid-template-columns: 41% 1fr; }
+  .deck { height: 100%; display: grid; grid-template-columns: 43% 1fr; background: #08080A; }
 
-  /* ---------- left: record shop ---------- */
-  .shop { position: relative; overflow: hidden; border-right: var(--zzz-stroke) solid #000; }
+  /* ---------- left: Elfy's record shop, unobstructed ---------- */
+  .shop { position: relative; overflow: hidden; }
   .shop .bg { position: absolute; inset: 0; }
-  .shop .bg .zzz-media, .shop .bg svg { width: 100%; height: 100%; object-fit: cover; }
-  .shop .vig { position: absolute; inset: 0; background:
-      radial-gradient(120% 90% at 40% 40%, transparent 30%, rgba(0,0,0,.75) 100%),
-      linear-gradient(0deg, rgba(0,0,0,.9) 0, rgba(0,0,0,.2) 55%, rgba(0,0,0,.55) 100%); }
-  .shop .top { position: absolute; top: 3vh; left: 2vw; right: 2vw; display: flex; justify-content: space-between; align-items: center; }
-  .shop .info { position: absolute; left: 2.2vw; right: 2vw; bottom: 4vh; display: flex; flex-direction: column; gap: 1.6vh; }
-  .shop .name { font-size: 10vh; line-height: 1; text-shadow: 4px 4px 0 #000; }
-  .shop .name b { color: var(--zzz-acid); }
-  .shop .pl { font-size: 3.4vh; color: var(--zzz-text); }
-  .shop .pl .zzz-num { color: var(--zzz-acid); }
-  .shop .chips { display: flex; gap: .8vw; flex-wrap: wrap; }
-  .shop .chips .zzz-pill { font-size: 2.6vh; padding: .1em .8em; }
-  .shop .err { font-size: 2.4vh; color: var(--zzz-warn); font-family: var(--zzz-font-mono); }
+  .shop .bg .zzz-media, .shop .bg svg { width: 100%; height: 100%; object-fit: cover; object-position: 45% 25%; }
+  .shop .vig { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(270deg, #08080A 0, rgba(8,8,10,.75) 7%, rgba(8,8,10,0) 26%),
+                linear-gradient(0deg, rgba(0,0,0,.55) 0, transparent 22%); }
+  .shop .zzz-round { position: absolute; top: 2.8vh; left: 1.6vw; z-index: 2; }
+  .shop .foot { position: absolute; left: 1.6vw; right: 4vw; bottom: 2.8vh; display: flex; align-items: center; gap: .9vw; z-index: 2; }
+  .no2 { flex: none; width: 7.6vh; height: 7.6vh; border-radius: 50%; background: #000; color: #fff; display: grid; place-items: center;
+    font: 800 3.2vh var(--zzz-font-mono); border: 2px solid #3a3a42; box-shadow: 0 3px 0 rgba(0,0,0,.6); }
+  .stat { display: flex; align-items: center; gap: .6vw; height: 5vh; padding: 0 1.1vw; border-radius: 99px; background: rgba(0,0,0,.78); border: 1px solid #34343B;
+    font: 700 2vh var(--zzz-font-mono); letter-spacing: .1em; color: var(--zzz-text-2); white-space: nowrap; }
+  .stat i { width: 1.2vh; height: 1.2vh; border-radius: 50%; background: var(--zzz-text-3); }
+  .stat.ncm i { background: var(--zzz-acid); box-shadow: 0 0 .8vh var(--zzz-acid); }
+  .err { min-width: 0; height: 5vh; display: flex; align-items: center; padding: 0 1vw; border-radius: 8px; background: rgba(40,6,0,.88); border: 1px solid var(--zzz-warn);
+    font: 700 1.9vh var(--zzz-font-mono); color: var(--zzz-warn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* ---------- right: disc tuner ---------- */
-  .tuner { position: relative; display: grid; grid-template-rows: 10vh 1fr 21vh; padding: 2.2vh 2vw 2.6vh; }
-  .tuner .head { display: flex; align-items: center; gap: 1.2vw; }
-  .tuner .title { font-size: 4.2vh; white-space: nowrap; }
-  .tuner .head .zzz-tag { font-size: 2.2vh; }
-  .tabs { margin-left: auto; display: flex; gap: .6vw; }
-  .tab { font-size: 3.4vh; height: 7vh; padding: 0 1.6vw; background: #000; color: var(--zzz-text-2); box-shadow: 0 4px 0 #000; transition: transform .06s, box-shadow .06s; }
-  .tab:active { transform: skewX(var(--zzz-skew)) translateY(2px); box-shadow: 0 2px 0 #000; }
-  .tab.on { background: var(--zzz-acid); color: #000; }
+  /* ---------- right: drive-disc tuner ---------- */
+  .tuner { position: relative; display: grid; grid-template-rows: 6.8vh 1fr; padding: 1.6vh 1.6vw 2.2vh .6vw; min-width: 0; }
+  /* twin skewed tabs sitting on the top-right edge of the frame */
+  .tabs { display: flex; justify-content: flex-end; align-items: flex-end; padding-right: 2.2vw; }
+  .tabwrap { display: flex; padding: .5vh; gap: .4vh; background: #000; border-radius: 12px 12px 0 0; transform: skewX(-18deg); }
+  .tab { height: 5.4vh; min-width: 12.5vw; padding: 0 1.6vw; background: #050507; color: #fff; border-radius: 8px; box-shadow: inset 0 0 0 1px #24242A; transition: background .15s, color .15s; }
+  .tab span { display: block; transform: skewX(18deg); font: italic 900 2.6vh var(--zzz-font-cjk); letter-spacing: .06em; }
+  .tab.on { background: var(--zzz-acid); color: #000; box-shadow: none; }
+  .tab:active { filter: brightness(1.2); }
+  .frame { position: relative; display: grid; grid-template-rows: 5.2vh 1fr 17vh; gap: 1.1vh; padding: 1.2vh 1vw 1.2vh; min-height: 0;
+    background: #0A0A0D; border: .6vh solid #000; border-radius: 22px; box-shadow: inset 0 0 0 2px #24242A, 0 .8vh 0 #000; overflow: hidden; }
+  /* bold undulating concentric vinyl waves (drawn by layout()) + fine carbon micro-weave over the whole panel */
+  .frame > svg.waves { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .frame::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 1px, transparent 1px 4px),
+                repeating-linear-gradient(-45deg, rgba(0,0,0,.42) 0 1px, transparent 1px 4px),
+                radial-gradient(130% 100% at 50% 45%, transparent 55%, rgba(0,0,0,.55)); }
+  .frame > :not(svg) { position: relative; z-index: 1; }
+
+  /* inner compact pill bar */
+  .sub { display: flex; align-items: center; gap: 0; min-width: 0; padding: .45vh; background: rgba(18,18,22,.92); border-radius: 99px; box-shadow: inset 0 0 0 1px #24242A, 0 2px 0 #000; }
+  .sub > * { display: flex; align-items: center; height: 100%; padding: 0 1.2vw; white-space: nowrap; min-width: 0; }
+  .sub > * > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .sub .mode { flex: none; padding: 0 1.8vw 0 1.5vw; background: var(--zzz-acid); color: #000; font: italic 900 2.4vh var(--zzz-font-cjk); border-radius: 99px 6px 6px 99px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 1.6vh) 100%, 0 100%); }
+  .sub .seg { font: 700 2.1vh var(--zzz-font-cjk); color: var(--zzz-text-2); }
+  .sub .seg + .seg { border-left: 1px solid #2A2A30; }
+  .sub .seg.name { flex: 1; color: var(--zzz-text); }
+  .sub .seg .zzz-num { color: var(--zzz-acid); }
+  .sub .seg.eng { font-family: var(--zzz-font-mono); font-size: 1.9vh; letter-spacing: .06em; color: var(--zzz-text-3); }
 
   .ring { position: relative; min-height: 0; }
-  .disc { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); }
-  .disc .vin {
-    position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
-    border: var(--zzz-stroke) solid #000;
-    background: repeating-radial-gradient(circle, #121215 0 2px, #1c1c20 2px 4px);
-    box-shadow: 0 6px 0 #000;
-  }
-  .disc .cov { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
-  .disc .cov img, .disc .cov svg { width: 100%; height: 100%; object-fit: cover; }
-  .disc .hole { position: absolute; left: 50%; top: 50%; width: 11%; height: 11%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--zzz-bg); border: 2px solid #000; box-shadow: 0 0 0 3px rgba(255,255,255,.12); }
+  .ring > svg.house { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .disc { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); --s: 100px; }
+  .disc .spin { position: absolute; inset: 0; }
+  .disc .vin { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; border: .4vh solid #000;
+    background: repeating-radial-gradient(circle, #0E0E11 0 2px, #17171B 2px 4px); }
+  .disc .cov { position: absolute; border-radius: 50%; overflow: hidden; }
+  .disc .cov img, .disc .cov svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .disc .hole { position: absolute; left: 50%; top: 50%; width: 9%; height: 9%; transform: translate(-50%, -50%); border-radius: 50%; background: #0B0B0D; border: 2px solid #000; box-shadow: 0 0 0 2px rgba(255,255,255,.12); }
 
-  .center .cov { inset: 7%; border: 3px solid #000; }
-  .center .vin { box-shadow: 0 8px 0 #000, 0 0 0 .9vh #2a2a30; transition: box-shadow .4s; }
-  .center.playing .vin { box-shadow: 0 8px 0 #000, 0 0 0 .9vh var(--zzz-acid), 0 0 4vh rgba(216,250,0,.35); }
-  .center .spin { position: absolute; inset: 0; animation: spin 16s linear infinite; animation-play-state: paused; }
+  /* centre platter: layered slate/silver rims, dark hub with ⊗ emblem */
+  .center .vin { border-width: .5vh;
+    background: radial-gradient(circle, #1A1A1E 0 74%, #000 74% 75.5%, #5E6068 75.5% 79%, #A9ABB2 79% 81.5%, #6C6E76 81.5% 85%, #C3C5CB 85% 87%, #74767E 87% 92%, #3A3B41 92% 97%, #1E1E23 97%);
+    box-shadow: 0 .8vh 0 #000, 0 0 0 .7vh #18181C, 0 0 0 .95vh #000; transition: box-shadow .4s; }
+  .center .emb { position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #5B5D64, #3B3C42 70%, #2C2D32); box-shadow: inset 0 0 0 .4vh #000, inset 0 .8vh 1.4vh rgba(255,255,255,.08); }
+  .center .emb svg { position: absolute; inset: 14%; width: 72%; height: 72%; }
+  .center .cov { inset: 12.5%; box-shadow: 0 0 0 .4vh #000; transition: filter .4s; }
+  .center .cov:empty, .center .cov:empty + .hole { display: none; }
+  .center.playing .vin { box-shadow: 0 .8vh 0 #000, 0 0 0 .7vh #18181C, 0 0 0 .95vh var(--zzz-acid), 0 0 4.4vh rgba(216,250,0,.45); }
+  .center .spin { animation: spin 16s linear infinite; animation-play-state: paused; }
   .center.playing .spin { animation-play-state: running; }
-  .center:not(.playing) .cov { filter: brightness(.5) saturate(.6); }
-  .center .cov { transition: filter .4s; }
+  .center:not(.playing) .cov { filter: brightness(.6) saturate(.6); }
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  /* outer discs: deep black well, olive→acid lime ring, cover nestled inside */
   .slot { cursor: pointer; transition: transform .2s var(--zzz-ease); }
   .slot:active { transform: translate(-50%, -48%); }
-  .slot .cov { inset: 9%; border: 2px solid #000; }
-  .slot.empty { opacity: .3; pointer-events: none; }
-  .slot .lbl { position: absolute; top: -1.2vh; left: 50%; transform: translateX(-50%) skewX(var(--zzz-skew)); background: #000; color: var(--zzz-acid);
-    font: 700 2.2vh var(--zzz-font-mono); padding: .1em .6em; border-radius: 4px; border: 1px solid #333; z-index: 2; }
-  .slot .nm { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 1vh; width: 150%; text-align: center;
-    font-size: 2.3vh; color: var(--zzz-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--zzz-font-cjk); font-weight: 700; }
-  .slot.flash .vin { animation: flash .5s; }
-  @keyframes flash { 0% { box-shadow: 0 6px 0 #000, 0 0 0 .8vh var(--zzz-acid); } 100% { box-shadow: 0 6px 0 #000; } }
+  .slot .vin { box-shadow: inset 0 0 calc(var(--s) * .08) #000; }
+  .slot .rim { position: absolute; inset: 5%; border-radius: 50%; pointer-events: none; z-index: 1;
+    border: calc(var(--s) * .05) solid #8FA51E; box-shadow: 0 0 0 2px #000, inset 0 0 0 2px #000, 0 0 calc(var(--s) * .05) rgba(153,179,28,.25); transition: border-color .25s, box-shadow .25s; }
+  .slot .rim::after { content: ""; position: absolute; inset: calc(var(--s) * -.05); border-radius: 50%; opacity: 0; transition: opacity .25s;
+    background: radial-gradient(60% 30% at 50% 4%, rgba(255,255,255,.75), transparent 70%); -webkit-mask: radial-gradient(circle, transparent 84%, #000 85%); mask: radial-gradient(circle, transparent 84%, #000 85%); }
+  .slot .cov { inset: 17.5%; box-shadow: 0 0 0 2px #000, 0 0 0 calc(var(--s) * .025) #141418; }
+  .slot:hover .rim, .slot:active .rim, .slot.empty .rim { border-color: #D2F500; box-shadow: 0 0 0 2px #000, inset 0 0 0 2px #000, 0 0 calc(var(--s) * .12) rgba(210,245,0,.55); }
+  .slot:hover .rim::after, .slot:active .rim::after, .slot.empty .rim::after { opacity: 1; }
+  .slot .plus { position: absolute; inset: 0; display: none; place-items: center; z-index: 1; }
+  .slot .plus svg { width: 30%; height: 30%; filter: drop-shadow(0 0 .8vh rgba(210,245,0,.6)); }
+  .slot.empty { pointer-events: none; }
+  .slot.empty .cov, .slot.empty .hole { display: none; }
+  .slot.empty .plus { display: grid; }
+  .slot .lbl { position: absolute; top: 3%; left: 3%; z-index: 2; background: #000; color: var(--zzz-acid);
+    font: 800 1.45vh var(--zzz-font-mono); line-height: 1; padding: .35vh .4vw; border-radius: 99px; border: 1px solid #34343B; letter-spacing: .04em; }
+  .slot .nm { position: absolute; bottom: 1%; left: 50%; transform: translateX(-50%); max-width: 84%; z-index: 2; padding: .15vh .7vw; border-radius: 99px;
+    background: rgba(0,0,0,.9); border: 1px solid #2A2A30; font: 700 1.55vh var(--zzz-font-cjk); line-height: 1.35; color: var(--zzz-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot.empty .nm { display: none; }
+  .slot.flash .rim { animation: flash .6s; }
+  @keyframes flash { 0%, 40% { border-color: #EAFF4A; box-shadow: 0 0 0 2px #000, inset 0 0 0 2px #000, 0 0 calc(var(--s) * .2) rgba(216,250,0,.85); } }
 
-  .now { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; column-gap: 2vw; row-gap: 1.2vh; align-items: center; }
-  .now .song { font-size: 5vh; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .now .artist { font-size: 3vh; color: var(--zzz-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .now .bar { grid-column: 1 / 2; display: flex; align-items: center; gap: 1vw; font-size: 2.6vh; color: var(--zzz-text-2); }
-  .now .bar .zzz-track { flex: 1; height: 1.8vh; }
-  .ctl { grid-row: 1 / 4; grid-column: 2; display: flex; align-items: center; gap: .3vw; padding: 1vh; background: #000; border-radius: 999px; border: var(--zzz-stroke) solid #000; box-shadow: 0 0 0 2px #2b2b31; }
-  .ctl .zzz-key { width: 11vh; height: 11vh; display: grid; place-items: center; }
-  .ctl .zzz-key.big { width: 15vh; height: 15vh; }
-  .ctl svg { width: 45%; height: 45%; }
+  /* ---------- bottom dual mechanical boxes ---------- */
+  .dock { display: grid; grid-template-columns: 1.3fr 1fr; gap: 0; min-height: 0; background: #000; border-radius: 16px; padding: .4vh; box-shadow: 0 .5vh 0 #000; }
+  .box { position: relative; background: linear-gradient(180deg, #1A1A1F, #121216); border-radius: 12px; box-shadow: inset 0 0 0 1px #2C2C33, inset 0 .5vh 0 rgba(255,255,255,.03); overflow: hidden; min-width: 0; }
+  .box + .box { margin-left: .4vh; }
+  .now { display: grid; grid-template-rows: auto 1fr; padding: 1.1vh 1.4vw 1vh 1.4vw; }
+  .now .warn { position: absolute; left: 1vw; top: 1.1vh; width: 2.4vh; height: 2.2vh; }
+  .now .bar { display: flex; align-items: center; gap: .8vw; padding-left: 2.8vh; font-size: 1.9vh; color: var(--zzz-text-2); white-space: nowrap; }
+  .now .bar .zzz-track { flex: 1; height: .55vh; min-height: 2px; transform: none; border: 0; border-radius: 99px; background: #2A2A30; box-shadow: none; }
+  .now .bar .zzz-track .fill { box-shadow: 0 0 .8vh rgba(216,250,0,.7); }
+  .now .bar .zzz-track .fill::after { display: none; }
+  .now .meta { display: flex; flex-direction: column; justify-content: center; gap: .5vh; min-width: 0; border-top: 1px solid #26262C; margin-top: .9vh; padding-top: .6vh; }
+  .now .song { font-size: 3.3vh; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now .artist { font-size: 2.1vh; color: var(--zzz-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ctl { display: flex; align-items: center; justify-content: center; gap: 1.4vw; padding: 0 1vw; }
+  .ctl::before { content: "TRANSPORT"; position: absolute; left: 1vw; top: .9vh; font: 700 1.5vh var(--zzz-font-mono); letter-spacing: .2em; color: var(--zzz-text-3); }
+  .ctl .zzz-key { width: 8.6vh; height: 8.6vh; min-width: 34px; min-height: 34px; display: grid; place-items: center; background: linear-gradient(180deg, #2A2A31, #1B1B20); box-shadow: 0 3px 0 #000, inset 0 1px 0 rgba(255,255,255,.08); }
+  .ctl .zzz-key.big { width: 11.5vh; height: 11.5vh; background: var(--zzz-acid); box-shadow: 0 4px 0 #000, 0 0 2vh rgba(216,250,0,.35), inset 0 1px 0 rgba(255,255,255,.5); }
+  .ctl svg { width: 44%; height: 44%; }
 </style>
 <div class="deck zzz-crt">
   <section class="shop">
     <div class="bg" id="bg"></div>
     <div class="vig"></div>
-    <div class="top">
-      <span class="zzz-pill is-acid" style="font-size:2.8vh"><span>RECORD SHOP</span></span>
-      <span class="zzz-tag zzz-rec" style="font-size:2.3vh">NOW SPINNING</span>
-    </div>
-    <div class="info">
-      <div class="name zzz-display" id="shopName">唱针<b>·</b>音像店</div>
-      <div class="pl zzz-cjk"><span id="plName">—</span> · <span class="zzz-num" id="plCount">0</span> 首</div>
-      <div class="chips">
-        <span class="zzz-pill" id="chipMode"><span>RANDOM ×6</span></span>
-        <span class="zzz-pill" id="chipSrc"><span>MOCK</span></span>
-        <span class="zzz-pill" id="chipEng"><span>PHONE</span></span>
-      </div>
-      <div class="err zzz-hide" id="err"></div>
+    <button class="zzz-round" id="home" aria-label="返回主页"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5l-7 7 7 7"/></svg></button>
+    <div class="foot">
+      <span class="no2">02</span>
+      <span class="stat" id="chipSrc"><i></i><span>MOCK</span></span>
+      <span class="err zzz-hide" id="err"></span>
     </div>
   </section>
 
-  <section class="tuner zzz-ripple">
-    <div class="head">
-      <div class="title zzz-display">唱片调律</div>
-      <span class="zzz-tag">DISC-TUNER // <b>6 SLOT</b></span>
-      <div class="tabs" id="tabs"></div>
-    </div>
-    <div class="ring" id="ring"></div>
-    <div class="now">
-      <div class="song zzz-cjk" id="song">—</div>
-      <div class="ctl">
-        <button class="zzz-key" id="prev" aria-label="上一首"><svg viewBox="0 0 24 24" fill="#F2F2F4"><path d="M6 5h3v14H6zM20 5v14L9 12z"/></svg></button>
-        <button class="zzz-key is-acid big" id="toggle" aria-label="播放/暂停"><svg viewBox="0 0 24 24" fill="#000" id="toggleIc"></svg></button>
-        <button class="zzz-key" id="next" aria-label="下一首"><svg viewBox="0 0 24 24" fill="#F2F2F4"><path d="M15 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+  <section class="tuner">
+    <div class="tabs"><div class="tabwrap" id="tabs"></div></div>
+    <div class="frame" id="frame">
+      <svg class="waves" id="waves"></svg>
+      <div class="sub">
+        <div class="mode"><span id="chipMode">随机×6</span></div>
+        <div class="seg name"><span id="plName">—</span></div>
+        <div class="seg"><span><b class="zzz-num" id="plCount">0</b> 首</span></div>
+        <div class="seg eng"><span id="chipEng">手机播放</span></div>
       </div>
-      <div class="artist" id="artist">—</div>
-      <div class="bar"><span class="zzz-num" id="pos">0:00</span><div class="zzz-track"><div class="fill" id="prog" style="transition:none"></div></div><span class="zzz-num" id="dur">0:00</span></div>
+      <div class="ring" id="ring"></div>
+      <div class="dock">
+        <div class="box now">
+          <svg class="warn" viewBox="0 0 24 22"><path d="M12 1.5L23 20.5H1z" fill="#E81828" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8v6M12 16.6v.6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <div class="bar"><span class="zzz-num" id="pos">0:00</span><div class="zzz-track"><div class="fill" id="prog" style="transition:none"></div></div><span class="zzz-num" id="dur">0:00</span></div>
+          <div class="meta">
+            <div class="song zzz-cjk" id="song">—</div>
+            <div class="artist" id="artist">—</div>
+          </div>
+        </div>
+        <div class="box ctl">
+          <button class="zzz-key" id="prev" aria-label="上一首"><svg viewBox="0 0 24 24" fill="#F2F2F4"><path d="M6 5h3v14H6zM20 5v14L9 12z"/></svg></button>
+          <button class="zzz-key big" id="toggle" aria-label="播放/暂停"><svg viewBox="0 0 24 24" fill="#000" id="toggleIc"></svg></button>
+          <button class="zzz-key" id="next" aria-label="下一首"><svg viewBox="0 0 24 24" fill="#F2F2F4"><path d="M15 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+        </div>
+      </div>
     </div>
   </section>
 </div>
@@ -117,7 +166,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var au = $('au'), bridge = String(ZZZ.cfg.bridge || '').replace(/\/+$/, '');
   var PLAY = '<path d="M7 4v16l14-8z"/>', PAUSE = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
-  if (M.shopName) $('shopName').textContent = M.shopName;
+  $('home').onclick = function () { ZZZ.goto(ZZZ.page('home')); };
 
   // ------------------------------------------------------------------ backgrounds & placeholders
   function shopPlaceholder() {
@@ -143,48 +192,112 @@
   }
 
   // ------------------------------------------------------------------ discs
-  var ring = $('ring');
+  var ring = $('ring'), SVGNS = 'http://www.w3.org/2000/svg';
+  var house = document.createElementNS(SVGNS, 'svg'); house.setAttribute('class', 'house'); ring.appendChild(house);
+  var PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="#D2F500" stroke-width="3.6" stroke-linecap="round"><path d="M12 4.5v15M4.5 12h15"/></svg>';
+  var EMBLEM = '<svg viewBox="0 0 100 100" fill="none" stroke="#7D7F87" stroke-opacity=".55" stroke-width="6"><circle cx="50" cy="50" r="40"/><path d="M22 22l56 56M78 22L22 78"/><circle cx="50" cy="50" r="13" fill="#3B3C42"/></svg>';
   function disc(cls) {
     var d = ZZZ.el('div', 'disc ' + cls), spin = ZZZ.el('div', 'spin'), vin = ZZZ.el('div', 'vin'), cov = ZZZ.el('div', 'cov');
-    spin.appendChild(vin); spin.appendChild(cov); spin.appendChild(ZZZ.el('i', 'hole'));
-    d.appendChild(spin); ring.appendChild(d);
+    spin.appendChild(vin);
+    if (cls === 'center') { var emb = ZZZ.el('div', 'emb'); emb.innerHTML = EMBLEM; spin.appendChild(emb); }
+    spin.appendChild(cov); spin.appendChild(ZZZ.el('i', 'hole'));
+    d.appendChild(spin);
+    if (cls === 'slot') d.appendChild(ZZZ.el('i', 'rim'));
+    ring.appendChild(d);
     return { el: d, cov: cov };
   }
   var center = disc('center'), slots = [];
   for (var k = 0; k < 6; k++) (function (k) {
     var s = disc('slot'); s.lbl = ZZZ.el('span', 'lbl'); s.nm = ZZZ.el('span', 'nm');
-    s.el.appendChild(s.lbl); s.el.appendChild(s.nm);
+    var plus = ZZZ.el('span', 'plus'); plus.innerHTML = PLUS;
+    s.el.appendChild(plus); s.el.appendChild(s.lbl); s.el.appendChild(s.nm);
     s.el.onclick = function () { if (s.track) act('play', { id: s.track.id }); };
     slots.push(s);
   })(k);
 
-  // hexagon: slots 0-2 on the left (top, middle, bottom), 3-5 on the right (top, middle, bottom)
-  var ANG = [120, 180, 240, 60, 0, 300];
+  // hexagon: slots 0-2 on the left (top, middle, bottom), 3-5 on the right (top, middle, bottom).
+  // A tight, dense rosette: outer discs are 0.76× the centre radius and sit on a regular hexagon around it.
+  var ANG = [120, 180, 240, 60, 0, 300], K = 0.76;
   function layout() {
     var w = ring.clientWidth, h = ring.clientHeight, cx = w / 2, cy = h / 2;
-    // largest centre disc for which the six slots fit around it without overlapping (label + name need ~6vh)
-    var R = Math.min(h * 0.42, w * 0.22), r, gap, rx, ry, ok = false;
-    for (var n = 0; n < 60 && !ok; n++, R *= 0.97) {
-      r = R * 0.45; gap = Math.max(6, R * 0.1);
-      var need = R + r + gap;
-      ry = Math.max(0, h / 2 - r - h * 0.08);
-      rx = w / 2 - r - 6;
-      var dy = ry * Math.sin(Math.PI / 3);
-      ok = rx >= need && Math.pow(rx / 2, 2) + dy * dy >= need * need;
-    }
+    if (!w || !h) return;
+    // distance d = R + r + gap; extents: vertical d·sin60 + r (+ housing), horizontal d + r
+    var gapF = 0.22, dF = 1 + K + gapF, M = 1.2; // M: housing margin around the outer discs, in units of K·R·0.17
+    var R = Math.min((h / 2 - 6) / (dF * Math.sin(Math.PI / 3) + K * (1 + .17 * M)), (w / 2 - 6) / (dF + K * (1 + .17 * M)));
+    var r = R * K, d = R * dF;
     place(center.el, cx, cy, R * 2);
-    slots.forEach(function (s, i) {
-      var a = ANG[i] * Math.PI / 180;
-      place(s.el, cx + rx * Math.cos(a), cy - ry * Math.sin(a), r * 2);
-    });
+    var pts = ANG.map(function (deg) { var a = deg * Math.PI / 180; return [cx + d * Math.cos(a), cy - d * Math.sin(a)]; });
+    slots.forEach(function (s, i) { place(s.el, pts[i][0], pts[i][1], r * 2); });
+    drawHouse(cx, cy, R, r, d, pts);
+    drawWaves(ring.offsetLeft + cx, ring.offsetTop + cy, R);
   }
-  function place(el, x, y, size) { el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = el.style.height = size + 'px'; }
+  // the sculpted 6-lobe housing: shadow, black contour, bevelled charcoal body, vent slots, 6-notch collar, recessed wells
+  function drawHouse(cx, cy, R, r, d, pts) {
+    var pad = Math.max(6, r * 0.17), f = function (v) { return v.toFixed(1); };
+    var ord = [3, 0, 1, 2, 5, 4].map(function (i) { return pts[i]; }); // around the hexagon
+    var poly = ord.map(function (p) { return f(p[0]) + ',' + f(p[1]); }).join(' ');
+    // bridge lobes between neighbouring outer discs soften the clover notches into a sculpted rosette
+    var mids = ord.map(function (p, i) { var q = ord[(i + 1) % 6]; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; });
+    function shapes(attr, grow) {
+      var s = '<polygon points="' + poly + '" ' + attr + ' stroke-linejoin="round"/>';
+      s += '<circle cx="' + f(cx) + '" cy="' + f(cy) + '" r="' + f(R + pad + grow) + '" ' + attr + '/>';
+      mids.forEach(function (p) { s += '<circle cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="' + f(r * .82 + pad + grow) + '" ' + attr + '/>'; });
+      pts.forEach(function (p) { s += '<circle cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="' + f(r + pad + grow) + '" ' + attr + '/>'; });
+      return s;
+    }
+    function well(x, y, rr) {
+      return '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(rr + pad * .42) + '" fill="url(#wg)" stroke="#000" stroke-width="' + f(pad * .22) + '"/>' +
+        '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(rr + pad * .58) + '" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1.2"/>';
+    }
+    // horizontal vent grooves at 12 and 6 o'clock, between the top / bottom disc pairs
+    var vy = d * Math.sin(Math.PI / 3), vw = r * .46, vh = Math.max(4, r * .1);
+    function vent(y) {
+      return '<rect x="' + f(cx - vw / 2) + '" y="' + f(y - vh / 2) + '" width="' + f(vw) + '" height="' + f(vh) + '" rx="' + f(vh / 2) + '" fill="#060608" stroke="#000" stroke-width="1.5"/>' +
+        '<rect x="' + f(cx - vw / 2 + 1) + '" y="' + f(y + vh / 2 + .5) + '" width="' + f(vw - 2) + '" height="1.2" rx=".6" fill="rgba(255,255,255,.08)"/>';
+    }
+    // 6 locking lugs around the centre socket rim
+    var lugs = '', cr = R + pad * .78;
+    for (var k = 0; k < 6; k++) {
+      var a = k * 60; // between the outer discs (which sit at 30°, 90°, … clockwise from 12 o'clock)
+      lugs += '<rect x="' + f(cx - pad * .5) + '" y="' + f(cy - cr - pad * .32) + '" width="' + f(pad) + '" height="' + f(pad * .64) + '" rx="' + f(pad * .18) + '" fill="#0B0B0E" stroke="#000" stroke-width="1" transform="rotate(' + a + ' ' + f(cx) + ' ' + f(cy) + ')"/>';
+    }
+    var wells = well(cx, cy, R);
+    pts.forEach(function (p) { wells += well(p[0], p[1], r); });
+    house.innerHTML =
+      '<defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B2B32"/><stop offset=".55" stop-color="#222227"/><stop offset="1" stop-color="#17171B"/></linearGradient>' +
+      '<radialGradient id="wg"><stop offset=".8" stop-color="#030304"/><stop offset="1" stop-color="#111114"/></radialGradient>' +
+      '<filter id="hs" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="' + f(pad * .6) + '" stdDeviation="' + f(pad * .9) + '" flood-color="#000" flood-opacity=".85"/></filter></defs>' +
+      '<g filter="url(#hs)">' + shapes('fill="#000" stroke="#000" stroke-width="' + f(pad * 1.25) + '"', 0) + '</g>' +
+      shapes('fill="url(#hg)" stroke="url(#hg)" stroke-width="' + f(pad * .55) + '"', 0) +
+      shapes('fill="none" stroke="rgba(255,255,255,.05)" stroke-width="1.2"', -pad * .3) +
+      '<circle cx="' + f(cx) + '" cy="' + f(cy) + '" r="' + f(R + pad * 1.05) + '" fill="#141418" stroke="#000" stroke-width="' + f(pad * .25) + '"/>' +
+      lugs + vent(cy - vy - r * .45) + vent(cy + vy + r * .45) + wells;
+  }
+  // wide undulating concentric dark waves across the whole tuner panel, centred on the rosette
+  function drawWaves(x, y, R) {
+    var fr = $('frame'), W = fr.clientWidth, Hh = fr.clientHeight, waves = $('waves');
+    if (!W || !Hh) return;
+    var band = Math.max(10, R * .34), maxR = Math.hypot(Math.max(x, W - x), Math.max(y, Hh - y)) + band * 2, s = '';
+    for (var rr = R * 1.2, n = 0; rr < maxR; rr += band * 2, n++) {
+      var pts = [];
+      for (var t = 0; t <= 96; t++) {
+        var th = t / 96 * Math.PI * 2, q = rr * (1 + .055 * Math.cos(6 * th + n * .35));
+        pts.push((x + q * Math.cos(th)).toFixed(1) + ',' + (y + q * Math.sin(th)).toFixed(1));
+      }
+      s += '<polygon points="' + pts.join(' ') + '"/>';
+    }
+    waves.setAttribute('viewBox', '0 0 ' + W + ' ' + Hh);
+    waves.innerHTML = '<defs><filter id="wb"><feGaussianBlur stdDeviation="' + (band * .12).toFixed(1) + '"/></filter></defs><rect width="' + W + '" height="' + Hh + '" fill="#0A0A0D"/>' +
+      '<g fill="none" stroke="#1C1C20" stroke-width="' + band.toFixed(1) + '" stroke-linejoin="round" filter="url(#wb)">' + s + '</g>';
+  }
+  function place(el, x, y, size) { el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = el.style.height = size + 'px'; el.style.setProperty('--s', size + 'px'); }
   window.addEventListener('resize', layout); layout();
+  setTimeout(layout, 300); // fonts / first paint inside PhoneBox can change the grid rows
 
   // tabs
   var tabEls = {};
   ['night', 'fav'].forEach(function (m) {
-    var b = ZZZ.el('button', 'zzz-pill tab'); b.appendChild(ZZZ.el('span', null, TABS[m]));
+    var b = ZZZ.el('button', 'tab'); b.appendChild(ZZZ.el('span', null, TABS[m]));
     b.onclick = function () { if (!S || S.mode !== m) act('mode', { m: m }); };
     $('tabs').appendChild(b); tabEls[m] = b;
   });
@@ -256,10 +369,10 @@
     var pl = (s.playlists || {})[s.mode] || {};
     $('plName').textContent = pl.name || TABS[s.mode];
     $('plCount').textContent = pl.count || 0;
-    $('chipMode').firstChild.textContent = s.mode === 'night' ? 'RANDOM ×6' : 'SEQUENCE ±3';
-    $('chipSrc').firstChild.textContent = { ncm: 'NETEASE', mock: 'MOCK', local: 'OFFLINE MOCK' }[s.source] || String(s.source).toUpperCase();
-    $('chipSrc').className = 'zzz-pill' + (s.source === 'ncm' ? ' is-acid' : '');
-    $('chipEng').firstChild.textContent = { phone: '手机播放', pc: '电脑播放', local: '无桥预览' }[s.engine] || s.engine;
+    $('chipMode').textContent = s.mode === 'night' ? '随机×6' : '顺序±3';
+    $('chipSrc').lastChild.textContent = { ncm: 'NCM', mock: 'MOCK', local: 'OFFLINE' }[s.source] || String(s.source).toUpperCase();
+    $('chipSrc').className = 'stat' + (s.source === 'ncm' ? ' ncm' : '');
+    $('chipEng').textContent = { phone: '手机播放', pc: '电脑播放', local: '无桥预览' }[s.engine] || s.engine;
     showErr(s.error || '');
 
     var cur = s.current;

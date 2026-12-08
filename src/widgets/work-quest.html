@@ -1,91 +1,138 @@
 <!--ZZZ:HEAD-->
 <style>
-  body { background: rgba(0,0,0,.0); }
-  .wrap { height: 100%; padding: 3vh 4vw; display: grid; place-items: center; background: var(--zzz-bg); }
-  .card {
-    width: 100%; height: 100%; display: grid; grid-template-rows: auto auto auto 1fr; gap: 2vh;
-    padding: 2.4vh 2.4vw 3vh; background: #121215; border: var(--zzz-stroke) solid #000; border-radius: 28px;
-    box-shadow: inset 0 0 0 2px #26262c, 0 8px 0 #000; position: relative; overflow: hidden;
-  }
-  /* header strip like the quest window */
-  .top { display: flex; align-items: center; gap: 1.2vw; }
-  .q { display: inline-flex; align-items: center; gap: .6vw; }
-  .q .zzz-pill { font-size: 3.6vh; height: 6.4vh; }
-  .q .zzz-pill.is-warn { color: #000; }
-  .q .en { font: italic 800 2.4vh var(--zzz-font-display); color: var(--zzz-warn); letter-spacing: .1em; }
+  body { background: #09090B; }
+  .wrap { height: 100%; padding: 2.4vh 2.6vw; display: grid; place-items: stretch;
+    background: repeating-linear-gradient(-45deg, #0E0E11 0 1.4vh, #09090B 1.4vh 2.8vh); }
+  .dlg { min-height: 0; display: grid; grid-template-rows: 7vh 19vh 7.5vh 1fr; gap: 1.3vh; padding: 1.4vh 1.4vw 1.6vh;
+    background: #111114; border: .6vh solid #000; border-radius: 26px; box-shadow: inset 0 0 0 2px #2F2F36, 0 1vh 0 #000; overflow: hidden; }
+
+  /* ---------- 1. header ---------- */
+  .top { display: flex; align-items: center; gap: 1vw; padding: 0 .4vw; }
+  .q { font: 900 4vh var(--zzz-font-cjk); color: var(--zzz-warn); letter-spacing: .06em; }
+  .qtag { display: inline-flex; align-items: center; height: 4.6vh; padding: 0 1.2vw; transform: skewX(var(--zzz-skew)); border: .35vh solid var(--zzz-warn); border-radius: 6px;
+    background: linear-gradient(90deg, var(--zzz-warn) 0 38%, transparent 38%); }
+  .qtag span { transform: skewX(var(--zzz-unskew)); font: italic 400 2.7vh var(--zzz-font-display); letter-spacing: .14em; color: #fff; text-shadow: 1px 1px 0 #000; }
   .top .grow { flex: 1; }
-  .top .zzz-tag { font-size: 2.3vh; }
-  .close { width: 7vh; height: 7vh; display: grid; place-items: center; background: var(--zzz-warn); color: #000; font: 900 3.6vh var(--zzz-font-display); }
+  .top .zzz-tag { font-size: 2.2vh; }
+  .close { width: max(32px, 6.6vh); height: max(32px, 6.6vh); display: grid; place-items: center; border-radius: 12px; background: #8E1020; border: .35vh solid #000;
+    box-shadow: 0 3px 0 #000, inset 0 0 0 1px rgba(255,255,255,.12); transition: transform .06s; }
+  .close svg { width: 48%; height: 48%; }
+  .close:active { transform: translateY(2px); box-shadow: 0 1px 0 #000; }
 
-  .titleRow { display: flex; align-items: baseline; gap: 1.6vw; padding: 0 .6vw; }
-  .titleRow .t { font-size: 6.6vh; }
-  .titleRow .a { font-size: 2.8vh; color: var(--zzz-text-2); }
-  .titleRow .lv { margin-left: auto; font-size: 2.8vh; color: var(--zzz-text-2); }
+  /* ---------- 2. scenic banner strip ---------- */
+  .scene { position: relative; border-radius: 14px; overflow: hidden; border: .35vh solid #000;
+    background: linear-gradient(135deg, #0E3A3C, #0A1E24 55%, #141418); }
+  .scene .img { position: absolute; inset: 0; }
+  .scene .img .zzz-media { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  .scene .scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(4,28,32,.88) 0, rgba(6,40,44,.45) 45%, rgba(0,0,0,.1) 70%, rgba(0,0,0,.45) 100%),
+    linear-gradient(0deg, rgba(0,0,0,.55), transparent 55%); }
+  .scene .meta { position: absolute; top: 1.4vh; left: 1.6vw; font: 900 2.3vh var(--zzz-font-cjk); color: #CFF5F0; letter-spacing: .06em; text-shadow: 1px 1px 0 #000; }
+  .scene .title { position: absolute; left: 1.6vw; bottom: 1.4vh; right: 34vw; font: 900 6.4vh var(--zzz-font-cjk); line-height: 1.05; color: #fff;
+    text-shadow: .4vh .4vh 0 #000, 0 0 2vh rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .attr { position: absolute; right: 1.4vw; bottom: 1.4vh; display: flex; align-items: center; gap: .8vw; height: 7.6vh; padding: 0 .8vh 0 1.4vw; border-radius: 99px;
+    background: rgba(0,0,0,.78); border: 2px solid #000; box-shadow: inset 0 0 0 1px #34343B; }
+  .attr b { font: 900 2.3vh var(--zzz-font-cjk); color: var(--zzz-text-2); margin-right: .3vw; }
+  .ai { width: 5.8vh; height: 5.8vh; min-width: 22px; min-height: 22px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #000;
+    background: #26262C; color: #000; font: italic 2.1vh var(--zzz-font-display); opacity: .4; transition: opacity .3s, background .3s, box-shadow .3s; }
+  .ai.lit { background: var(--c); opacity: 1; box-shadow: 0 0 1.6vh var(--c); animation: glow 1.6s ease-in-out infinite; }
+  @keyframes glow { 50% { box-shadow: 0 0 .4vh var(--c); } }
 
-  /* status banner */
-  .banner {
-    position: relative; display: flex; align-items: center; gap: 1.4vw; height: 9vh; padding: 0 2vw;
-    border: var(--zzz-stroke) solid #000; border-radius: 10px; transform: skewX(var(--zzz-skew)); overflow: hidden;
-    background: linear-gradient(90deg, #2a2a30, #1d1d22); color: var(--zzz-text-2);
-    transition: background .4s, color .4s;
-  }
-  .banner > * { transform: skewX(var(--zzz-unskew)); }
-  .banner::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, rgba(0,0,0,.12) 0 8px, transparent 8px 18px); pointer-events: none; }
-  .banner .ic { width: 5.4vh; height: 5.4vh; border-radius: 50%; display: grid; place-items: center; background: #000; color: var(--zzz-text-2); font: 900 3.4vh var(--zzz-font-display); }
-  .banner .msg { font-size: 3.6vh; font-weight: 900; font-family: var(--zzz-font-cjk); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .banner .st { font: 800 3.4vh var(--zzz-font-mono); letter-spacing: .12em; }
-  .banner.running { background: linear-gradient(90deg, var(--zzz-acid), #FFD400 55%, var(--zzz-amber)); color: #000; }
-  .banner.running .ic { color: var(--zzz-acid); }
-  .banner.running::before { content: ""; position: absolute; top: 0; bottom: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: sweep 2.4s linear infinite; }
-  .banner.error { background: linear-gradient(90deg, var(--zzz-warn), #c81e00); color: #000; }
-  .banner.error .ic { color: var(--zzz-warn); }
-  .banner.waiting { background: linear-gradient(90deg, #FFB000, var(--zzz-warn)); color: #000; }
-  @keyframes sweep { from { left: -30%; } to { left: 100%; } }
+  /* ---------- 3. objective bar ---------- */
+  .obj { position: relative; display: flex; align-items: center; gap: 1.2vw; padding: 0 1.6vw 0 .9vh; border-radius: 99px; border: .35vh solid #000; overflow: hidden;
+    background: #2A2A30; color: var(--zzz-text-2); transition: background .4s, color .4s; }
+  .obj::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(rgba(0,0,0,.16) 1px, transparent 1.4px) 0 0 / 1.2vh 1.2vh, repeating-linear-gradient(-45deg, rgba(0,0,0,.08) 0 .8vh, transparent .8vh 2vh); }
+  .obj > * { position: relative; z-index: 1; }
+  .obj .ic { flex: none; width: 5.6vh; height: 5.6vh; border-radius: 50%; display: grid; place-items: center; background: #000; color: var(--zzz-text-2); font: 900 3.3vh var(--zzz-font-display); }
+  .obj .msg { flex: 1; min-width: 0; font: 900 3.2vh var(--zzz-font-cjk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .obj .st { font: italic 400 2.9vh var(--zzz-font-display); letter-spacing: .12em; }
+  .obj.running { background: linear-gradient(90deg, #FFE400, #FFB200 55%, #FF7D00); color: #000; }
+  .obj.running .ic { color: var(--zzz-quest-y1); }
+  .obj.running::before { content: ""; position: absolute; top: 0; bottom: 0; width: 26%; z-index: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent); animation: sweep 2.6s linear infinite; }
+  .obj.waiting { background: linear-gradient(90deg, #FFB000, #FF8800); color: #000; }
+  .obj.waiting .ic { color: #FFB000; }
+  .obj.error { background: linear-gradient(90deg, #FF5A1F, #D8142E); color: #000; }
+  .obj.error .ic { color: #FF5A1F; }
+  @keyframes sweep { from { left: -26%; } to { left: 100%; } }
 
-  /* agent rows */
-  .rows { display: grid; grid-template-rows: repeat(3, 1fr); gap: 1.6vh; min-height: 0; }
-  .row {
-    display: grid; grid-template-columns: 12vh 1fr 24vw; align-items: center; gap: 1.6vw; padding: 0 1.6vw; min-height: 0;
-    background: var(--zzz-card-2); border: var(--zzz-stroke-thin) solid #000; border-radius: 16px; box-shadow: inset 0 0 0 1px #2e2e34;
-  }
-  .badge {
-    width: 10vh; height: 10vh; border-radius: 14px; background: var(--c); border: var(--zzz-stroke) solid #000; box-shadow: 0 4px 0 #000;
-    display: grid; place-items: center; font: italic 900 4vh var(--zzz-font-display); color: #000; position: relative;
-  }
-  .badge::after { content: ""; position: absolute; right: -.8vh; bottom: -.8vh; width: 2.6vh; height: 2.6vh; border-radius: 50%; border: 2px solid #000; background: var(--dot, #5C5C64); }
-  .mid { min-width: 0; display: flex; flex-direction: column; gap: .8vh; }
-  .mid .who { display: flex; align-items: baseline; gap: 1vw; }
-  .mid .who b { font-family: var(--zzz-font-display); font-style: italic; font-size: 3.6vh; }
-  .mid .who small { font: 2.3vh var(--zzz-font-mono); color: var(--zzz-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mid .stage { font-size: 3.8vh; font-family: var(--zzz-font-cjk); font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .right { display: flex; flex-direction: column; align-items: flex-end; gap: 1vh; }
-  .right .pct { font-size: 5vh; font-weight: 800; color: var(--zzz-acid); line-height: 1; }
-  .right .zzz-track { width: 100%; height: 2.4vh; }
-  .right .meta { font-size: 2.6vh; color: var(--zzz-text-2); }
-  .right .chip { font-size: 2.6vh; padding: .15em .9em; }
+  /* ---------- 4. recessed commission form ---------- */
+  .form { min-height: 0; display: grid; grid-template-rows: 5.2vh 5.2vh 1fr 11.6vh; gap: 1vh; padding: 1.3vh 1.2vw; border-radius: 18px;
+    background: #070709; border: .35vh solid #000; box-shadow: inset 0 .6vh 1.2vh rgba(0,0,0,.8), inset 0 0 0 1px #1E1E24; }
+  .field { display: flex; align-items: center; gap: .8vw; min-width: 0; }
+  .field .k { flex: none; width: 15vw; height: 100%; display: grid; place-items: center; border-radius: 99px; background: #2A2A31; border: 2px solid #000;
+    font: 900 2.4vh var(--zzz-font-cjk); color: var(--zzz-text-2); }
+  .field .v { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; padding: 0 1.4vw; border-radius: 99px; background: #18181D; border: 2px solid #000;
+    box-shadow: inset 0 0 0 1px #2A2A31; font: 900 2.6vh var(--zzz-font-cjk); white-space: nowrap; overflow: hidden; }
+  .field .v span { overflow: hidden; text-overflow: ellipsis; }
+  .field .v .zzz-num { color: var(--zzz-acid); margin-left: .6vw; flex: none; }
+
+  .rows { display: grid; grid-template-rows: repeat(3, 1fr); gap: .8vh; min-height: 0; }
+  .row { display: grid; grid-template-columns: 6.6vh 18vw 1fr 22vw; align-items: center; gap: 1.2vw; padding: 0 1.2vw 0 .8vh; min-height: 0;
+    background: #19191E; border: 2px solid #000; border-radius: 12px; box-shadow: inset 0 0 0 1px #2B2B31; }
+  .av { position: relative; width: 6vh; height: 6vh; min-width: 22px; min-height: 22px; }
+  .av .pic { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; border: 2px solid #000; box-shadow: 0 0 0 2px var(--c); background: var(--c); }
+  .av .pic .zzz-media, .av .pic svg, .av .pic div { width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%; }
+  .av .mono { display: grid; place-items: center; color: #000; font: italic 2.3vh var(--zzz-font-display); }
+  .av::after { content: ""; position: absolute; right: -.3vh; bottom: -.3vh; width: 1.9vh; height: 1.9vh; border-radius: 50%; border: 2px solid #000; background: var(--dot, #5C5C64); }
+  .who { min-width: 0; display: flex; flex-direction: column; gap: .3vh; }
+  .who b { font-family: var(--zzz-font-display); font-weight: 400; font-style: italic; font-size: 2.8vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who small { font: 1.9vh var(--zzz-font-mono); color: var(--zzz-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stage { min-width: 0; font: 900 2.9vh var(--zzz-font-cjk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .right { display: flex; align-items: center; justify-content: flex-end; gap: .8vw; min-width: 0; }
+  .right .zzz-track { flex: 1; height: 1.8vh; }
+  .right .pct { font-size: 3vh; font-weight: 800; color: var(--zzz-acid); min-width: 2.6em; text-align: right; }
+  .right .meta { font-size: 2vh; color: var(--zzz-text-2); white-space: nowrap; }
+  .right .chip { font-size: 2vh; padding: .1em .8em; flex: none; }
   .row.busy { --dot: var(--zzz-acid); }
   .row.waiting { --dot: var(--zzz-amber); }
   .row.error { --dot: var(--zzz-warn); box-shadow: inset 0 0 0 2px var(--zzz-warn); }
   .row.error .pct { color: var(--zzz-warn); }
   .row.error .zzz-track .fill { background: var(--zzz-warn); }
-  .row.done { --dot: var(--zzz-gpt); }
-  .row.idle { opacity: .72; }
+  .row.done { --dot: #3FB6FF; }
+  .row.idle { opacity: .66; }
+
+  .tray { display: flex; align-items: center; justify-content: center; gap: 1.6vw; border-radius: 14px; background: #0F0F12; border: 2px solid #000;
+    box-shadow: inset 0 .5vh 1vh rgba(0,0,0,.7), inset 0 0 0 1px #1F1F25; }
+  .tile { position: relative; width: 9vh; height: 9vh; min-width: 34px; min-height: 34px; border-radius: 10px; overflow: hidden; background: #1C1C21; border: 2px solid #000;
+    box-shadow: inset 0 0 0 1px #2E2E35; display: grid; place-items: center; }
+  .tile .pic { position: absolute; inset: 0 0 1.2vh; }
+  .tile .pic .zzz-media, .tile .pic svg, .tile .pic div { width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; }
+  .tile .pic .mono { display: grid; place-items: center; background: var(--c); color: #000; font: italic 2.6vh var(--zzz-font-display); }
+  .tile .rank { position: absolute; left: 0; right: 0; bottom: 0; height: 1.2vh; background: #3A3A42; transition: background .3s, box-shadow .3s; }
+  .tile.busy .rank { background: linear-gradient(90deg, var(--zzz-acid), #FFD400); box-shadow: 0 0 1.4vh rgba(216,250,0,.8); }
+  .tile.done .rank { background: #3FB6FF; box-shadow: 0 0 1.2vh rgba(63,182,255,.7); }
+  .tile.waiting .rank { background: linear-gradient(90deg, #B86BFF, #FFB000); box-shadow: 0 0 1.2vh rgba(255,176,0,.6); }
+  .tile.error .rank { background: #FF2A3A; box-shadow: 0 0 1.4vh rgba(255,42,58,.8); }
+  .tile.all { cursor: pointer; }
+  .tile.all .x { font: 900 4.4vh var(--zzz-font-display); color: #3A3A42; }
+  .tile.all.on { background: #000; box-shadow: inset 0 0 0 2px var(--zzz-acid), 0 0 1.8vh rgba(216,250,0,.35); }
+  .tile.all.on .x { font: italic 2.6vh var(--zzz-font-display); color: var(--zzz-acid); }
+  .tile.all.on .rank { background: var(--zzz-acid); }
+  .tray .lbl { font: 700 1.9vh var(--zzz-font-mono); color: var(--zzz-text-3); letter-spacing: .14em; writing-mode: vertical-rl; transform: rotate(180deg); }
 </style>
 <div class="wrap zzz-crt">
-  <div class="card">
+  <div class="dlg">
     <div class="top">
-      <div class="q"><span class="zzz-pill is-warn"><span>主线委托</span></span><span class="en">QUEST</span></div>
+      <span class="q">主线委托</span>
+      <span class="qtag"><span>QUEST</span></span>
       <div class="grow"></div>
       <span class="zzz-tag" id="clock">HDD-SYS // --:--</span>
-      <button class="zzz-key close" id="home" aria-label="返回主页">↩</button>
+      <button class="close" id="home" aria-label="返回主页"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <div class="titleRow">
-      <div class="t zzz-cjk" id="qt">AI 小队 · 联合委托</div>
-      <div class="a" id="qa">本地工作站</div>
-      <div class="lv zzz-num" id="qcount">0 / 3 ACTIVE</div>
+    <div class="scene">
+      <div class="img" id="sceneImg"></div>
+      <div class="scrim"></div>
+      <div class="meta" id="qa">规模 小型 · 推荐等级 Lv.60</div>
+      <div class="title" id="qt">AI 小队 · 联合委托</div>
+      <div class="attr" id="attr"><b>推荐属性</b></div>
     </div>
-    <div class="banner" id="banner"><span class="ic">!</span><span class="msg" id="bmsg">等待委托</span><span class="st" id="bst">IDLE</span></div>
-    <div class="rows" id="rows"></div>
+    <div class="obj" id="banner"><span class="ic">!</span><span class="msg" id="bmsg">等待委托</span><span class="st" id="bst">IDLE</span></div>
+    <div class="form">
+      <div class="field"><span class="k">委托人</span><span class="v"><span id="client">Zaughter · 绳匠</span><b class="zzz-num" id="qcount">(0 / 3 活跃)</b></span></div>
+      <div class="field"><span class="k">委托目标</span><span class="v"><span id="goal">暂无进行中的委托</span></span></div>
+      <div class="rows" id="rows"></div>
+      <div class="tray" id="tray"><span class="lbl">SQUAD</span></div>
+    </div>
   </div>
 </div>
 <script>
@@ -93,25 +140,42 @@
   var $ = function (id) { return document.getElementById(id); };
   if (W.questTitle) $('qt').textContent = W.questTitle;
   if (W.questArea) $('qa').textContent = W.questArea;
+  var CLIENT = W.client || (ZZZ.cfg.home && ZZZ.cfg.home.operator) || 'Zaughter';
+  $('client').textContent = CLIENT + ' · 绳匠';
   $('home').onclick = function () { ZZZ.goto(ZZZ.page('home')); };
 
-  var rows = $('rows'), R = {};
+  // scenic banner: Sixth Street station, else a dark teal industrial gradient (the .scene background)
+  ZZZ.media($('sceneImg'), W.bannerBg || ['local-assets/work/sixth-street-station.png', 'local-assets/work/sixth-street.png'], function () { return ZZZ.el('i'); });
+
+  function avatar(box, a, ac) {
+    ZZZ.media(box, ac.avatar, function () { var m = ZZZ.el('div', 'mono', a.short); m.style.background = a.color; return m; });
+  }
+
+  var rows = $('rows'), tray = $('tray'), R = {};
   ZZZ.AGENTS.forEach(function (a) {
-    var label = (ZZZ.cfg.agents && ZZZ.cfg.agents[a.key] && ZZZ.cfg.agents[a.key].label) || a.name;
-    var row = ZZZ.el('div', 'row idle');
-    var badge = ZZZ.el('div', 'badge', a.short); badge.style.setProperty('--c', a.color);
-    var mid = ZZZ.el('div', 'mid'), who = ZZZ.el('div', 'who');
-    who.appendChild(ZZZ.el('b', null, label)); var proj = ZZZ.el('small', null, ''); who.appendChild(proj);
+    var ac = ZZZ.agentCfg(a), label = ac.label;
+    // task row
+    var row = ZZZ.el('div', 'row idle'); row.style.setProperty('--c', a.color);
+    var av = ZZZ.el('div', 'av'), pic = ZZZ.el('div', 'pic'); av.appendChild(pic); avatar(pic, a, ac);
+    var who = ZZZ.el('div', 'who'); who.appendChild(ZZZ.el('b', null, label)); var proj = ZZZ.el('small', null, ac.sub); who.appendChild(proj);
     var stage = ZZZ.el('div', 'stage', '待命中');
-    mid.appendChild(who); mid.appendChild(stage);
     var right = ZZZ.el('div', 'right');
-    var pct = ZZZ.el('div', 'pct zzz-num', ''), track = ZZZ.el('div', 'zzz-track'), fill = ZZZ.el('div', 'fill'); track.appendChild(fill);
-    var meta = ZZZ.el('div', 'meta zzz-num', ''), chip = ZZZ.el('span', 'zzz-pill chip'), chipT = ZZZ.el('span', null, 'IDLE'); chip.appendChild(chipT);
-    right.appendChild(pct); right.appendChild(track); right.appendChild(meta); right.appendChild(chip);
-    row.appendChild(badge); row.appendChild(mid); row.appendChild(right);
+    var track = ZZZ.el('div', 'zzz-track'), fill = ZZZ.el('div', 'fill'); track.appendChild(fill);
+    var pct = ZZZ.el('div', 'pct zzz-num', ''), meta = ZZZ.el('div', 'meta zzz-num', '');
+    var chip = ZZZ.el('span', 'zzz-pill chip'), chipT = ZZZ.el('span', null, 'IDLE'); chip.appendChild(chipT);
+    right.appendChild(track); right.appendChild(pct); right.appendChild(meta); right.appendChild(chip);
+    row.appendChild(av); row.appendChild(who); row.appendChild(stage); row.appendChild(right);
     rows.appendChild(row);
-    R[a.key] = { row: row, proj: proj, stage: stage, pct: pct, track: track, fill: fill, meta: meta, chip: chip, chipT: chipT, label: label, info: null };
+    // banner icon
+    var ai = ZZZ.el('span', 'ai', a.short); ai.style.setProperty('--c', a.color); $('attr').appendChild(ai);
+    // tray tile
+    var tile = ZZZ.el('div', 'tile idle'), tpic = ZZZ.el('div', 'pic'); tile.style.setProperty('--c', a.color);
+    tile.appendChild(tpic); tile.appendChild(ZZZ.el('i', 'rank')); avatar(tpic, a, ac); tray.appendChild(tile);
+    R[a.key] = { row: row, proj: proj, sub: ac.sub, stage: stage, pct: pct, track: track, fill: fill, meta: meta, chip: chip, chipT: chipT, ai: ai, tile: tile, label: label, info: null };
   });
+  var all = ZZZ.el('div', 'tile all'), allX = ZZZ.el('span', 'x', '×'); all.appendChild(allX); all.appendChild(ZZZ.el('i', 'rank'));
+  all.onclick = function () { if (all.classList.contains('on')) ZZZ.goto(ZZZ.page('quotas')); };
+  tray.appendChild(all);
 
   var work = null, push = null;
   var ST_CN = { busy: '执行中', waiting: '等待你处理', shell: '运行命令中', idle: '待命中' };
@@ -156,7 +220,9 @@
     ZZZ.AGENTS.forEach(function (a) {
       var x = R[a.key], i = infoFor(a); x.info = i;
       x.row.className = 'row ' + i.state;
-      x.proj.textContent = i.project ? '· ' + i.project + (i.sessions > 1 ? '  ×' + i.sessions : '') : '';
+      x.tile.className = 'tile ' + i.state;
+      x.ai.classList.toggle('lit', i.state === 'busy' || i.state === 'waiting' || i.state === 'error');
+      x.proj.textContent = i.project ? i.project + (i.sessions > 1 ? '  ×' + i.sessions : '') : x.sub;
       x.stage.textContent = i.stage;
       var hasSteps = i.total != null && i.total > 0 && i.step != null;
       x.track.classList.toggle('zzz-hide', !hasSteps);
@@ -166,7 +232,7 @@
         x.pct.textContent = Math.round(f * 100) + '%';
         x.fill.style.width = f * 100 + '%';
       }
-      x.chip.className = 'zzz-pill chip ' + CHIP[i.state][1];
+      x.chip.className = 'zzz-pill chip ' + CHIP[i.state][1] + (hasSteps ? ' zzz-hide' : '');
       x.chipT.textContent = CHIP[i.state][0];
       if (any[i.state] != null) any[i.state]++;
       var line = x.label + ' · ' + i.stage + (hasSteps && !i.isPct ? ' ' + i.step + '/' + i.total : '');
@@ -174,15 +240,18 @@
       if (!first[i.state]) first[i.state] = line;
     });
     tick();
-    var b = $('banner'), st;
+    var b = $('banner'), st, active = any.busy + any.waiting + any.error;
     if (any.error) st = ['error', 'ERROR', '委托异常 · ' + first.error];
     else if (any.waiting) st = ['waiting', 'ACTION', '需要你介入 · ' + first.waiting];
     else if (any.busy) st = ['running', 'RUNNING', lines.join('　｜　')];
     else st = ['idle', 'IDLE', any.done ? '阶段已完成，等待新委托' : '暂无进行中的委托'];
-    b.className = 'banner ' + st[0];
+    b.className = 'obj ' + st[0];
     $('bst').textContent = st[1];
     $('bmsg').textContent = st[2];
-    $('qcount').textContent = (any.busy + any.waiting + any.error) + ' / 3 ACTIVE';
+    $('qcount').textContent = '(' + active + ' / 3 活跃)';
+    $('goal').textContent = first.error || first.waiting || first.busy || (any.done ? first.done : '') || '暂无进行中的委托';
+    all.classList.toggle('on', active > 0);
+    allX.textContent = active > 0 ? 'HDD' : '×';
   }
   function tick() {
     var now = Date.now(), d = new Date();
@@ -190,8 +259,8 @@
     ZZZ.AGENTS.forEach(function (a) {
       var x = R[a.key], i = x.info; if (!i) return;
       var hasSteps = i.total != null && i.total > 0 && i.step != null;
-      var el = i.since ? '已耗时 ' + ZZZ.dur(now - i.since) : '';
-      x.meta.textContent = hasSteps && !i.isPct ? '步骤 ' + i.step + '/' + i.total + (el ? '  ' + el : '') : el;
+      var el = i.since ? ZZZ.dur(now - i.since) : '';
+      x.meta.textContent = hasSteps && !i.isPct ? i.step + '/' + i.total : el;
     });
   }
   ZZZ.on('work', function (w) { work = w; render(); });

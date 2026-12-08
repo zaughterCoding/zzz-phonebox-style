@@ -79,7 +79,8 @@
     if (ws === 'idle') { w.sessions.forEach(function (s) { s.status = 'idle'; }); p = {}; }
     if (p['zzz-task-codex'] && ws !== 'error') p['zzz-task-codex'].data.step = codexStep;
     D.quotas = q; D.work = w; D.push = p;
-    ['quotas', 'work', 'push'].forEach(send);
+    D.weather = { temp: 18, desc: '多云', humidity: 62, high: 22, low: 14, city: 'NEW ERIDU' };
+    ['quotas', 'work', 'push', 'weather'].forEach(send);
   }
   ['qs', 'ws'].forEach(function (id) { document.getElementById(id).onchange = scenario; });
   document.getElementById('step').onclick = function () { codexStep = codexStep % 4 + 1; scenario(); };
@@ -128,7 +129,7 @@
           // ?debug: same-origin frames (inspectable, screenshot-friendly). Without it: the same opaque sandbox as PhoneBox.
           f.setAttribute('sandbox', /[?&]debug/.test(location.search) ? 'allow-scripts allow-same-origin' : 'allow-scripts');
           f.srcdoc = PRELUDE + w.options.html;
-          f.addEventListener('load', function () { ['quotas', 'work', 'push'].forEach(function (k) { if (D[k]) f.contentWindow.postMessage({ phonebox: 'data', kind: k, value: D[k] }, '*'); }); });
+          f.addEventListener('load', function () { ['quotas', 'work', 'push', 'weather'].forEach(function (k) { if (D[k]) f.contentWindow.postMessage({ phonebox: 'data', kind: k, value: D[k] }, '*'); }); });
           frames.push(f); cell.append(f);
         } else cell = nativeWidget(w);
         cell.style.gridColumn = (w.x + 1) + ' / span ' + w.w; cell.style.gridRow = (w.y + 1) + ' / span ' + w.h;

@@ -44,14 +44,31 @@
     if (h) return h + 'h ' + pad(m) + 'm';
     return m + 'm ' + pad(s % 60) + 's';
   }
+  /** compact countdown for HUD readouts: "2h17m", "42m", "4d6h" */
+  function cd(ms) {
+    if (!isFinite(ms)) return '--';
+    var s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    if (d) return d + 'd' + (h ? h + 'h' : '');
+    if (h) return h + 'h' + pad(m) + 'm';
+    return m + 'm';
+  }
   function clock(ms) { var s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + pad(s % 60); }
   function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
 
-  /** A URL for a file under assets/: an inlined data: URI when build.py embedded it, else from the bridge. */
+  /**
+   * A URL for a file under assets/: an inlined data: URI when build.py embedded it, else from the bridge.
+   * Paths starting with local-assets/ (the private, git-ignored library) always come from the bridge, each segment
+   * URL-encoded: the file names contain spaces, &, ' and ().
+   */
   function asset(path) {
     if (!path) return '';
     if (/^(https?:|data:|blob:)/.test(path)) return path;
-    path = String(path).replace(/^\.?\/*/, '').replace(/^assets\//, '');
+    path = String(path).replace(/^\.?\/*/, '');
+    if (/^local-assets\//.test(path)) {
+      if (inline[path]) return inline[path];
+      return bridge ? bridge + '/' + path.split('/').map(encodeURIComponent).join('/') : '';
+    }
+    path = path.replace(/^assets\//, '');
     if (inline[path]) return inline[path];
     return bridge ? bridge + '/assets/' + path : '';
   }
@@ -118,7 +135,7 @@
 
   // ------------------------------------------------------------------ data helpers
   var AGENTS = [
-    { key: 'gemini', provider: 'antigravity', tools: ['antigravity', 'gemini'], name: 'Antigravity', model: 'GEMINI', short: 'AG', color: 'var(--zzz-gemini)' },
+    { key: 'gemini', provider: 'antigravity', tools: ['antigravity', 'gemini'], name: '氖基米', model: 'GEMINI', short: 'NG', color: 'var(--zzz-gemini)' },
     { key: 'gpt', provider: 'codex', tools: ['codex'], name: 'Codex', model: 'GPT', short: 'CX', color: 'var(--zzz-gpt)' },
     { key: 'claude', provider: 'claude', tools: ['claude'], name: 'Claude Code', model: 'CLAUDE', short: 'CC', color: 'var(--zzz-claude)' }
   ];
@@ -131,6 +148,28 @@
     if (want === 'shortest') return ls.slice().sort(function (a, b) { return (a.windowSec || 9e9) - (b.windowSec || 9e9); })[0];
     if (want === 'weekly') return ls.filter(function (l) { return l.windowSec === 604800; })[0] || ls[0];
     return ls.filter(function (l) { return String(l.label || '').toLowerCase().indexOf(want) >= 0; })[0] || ls[0];
+  }
+  /**
+   * Both windows of one provider at once: { short: the 5-hour limit (else the shortest window <= 1 day),
+   * weekly: the 7-day limit (else the longest window > 1 day) or null }. A limit without windowSec counts as short.
+   */
+  function pickDualLimits(p) {
+    var ls = ((p && p.limits) || []).filter(Boolean), DAY = 86400;
+    function lbl(l) { return String(l.label || '').toLowerCase(); }
+    var short = ls.filter(function (l) { return l.windowSec === 18000 || /5[\s-]*h|session/.test(lbl(l)); })[0] ||
+      ls.filter(function (l) { return !l.windowSec || l.windowSec <= DAY; })
+        .sort(function (a, b) { return (a.windowSec || 0) - (b.windowSec || 0); })[0] || null;
+    var weekly = ls.filter(function (l) { return l !== short && (l.windowSec === 604800 || /week|7[\s-]*d/.test(lbl(l))); })[0] ||
+      ls.filter(function (l) { return l !== short && l.windowSec > DAY; })
+        .sort(function (a, b) { return b.windowSec - a.windowSec; })[0] || null;
+    if (!short && !weekly && ls.length) short = ls[0];
+    return { short: short, weekly: weekly };
+  }
+  /** label / sub / avatar list for one agent, config first, then built-in defaults */
+  function agentCfg(a) {
+    var ac = (C.agents && C.agents[a.key]) || {};
+    return { label: ac.label || a.name, sub: ac.sub || a.model,
+             avatar: ac.avatar || ['local-assets/agents/' + (a.key === 'gemini' ? 'naigimi' : a.key) + '.jpg', 'agents/' + a.key + '.png', 'agents/' + a.key + '.svg'] };
   }
   function provider(quotas, id) {
     return ((quotas && quotas.providers) || []).filter(function (p) { return p.id === id; })[0] || null;
@@ -151,9 +190,15 @@
     var n = Date.now(), H = 3600e3;
     return {
       quotas: { providers: [
-        { id: 'antigravity', name: 'Antigravity', plan: 'Pro', limits: [{ label: '5-hour session', percent: 38, resetsAt: n + 2.3 * H, windowSec: 18000 }] },
-        { id: 'codex', name: 'Codex', plan: 'Pro', limits: [{ label: '5-hour session', percent: 64, resetsAt: n + 4.1 * H, windowSec: 18000 }] },
-        { id: 'claude', name: 'Claude', plan: 'Max 5x', limits: [{ label: '5-hour session', percent: 86, resetsAt: n + 0.7 * H, windowSec: 18000 }] }
+        { id: 'antigravity', name: 'Antigravity', plan: 'Pro', limits: [
+          { label: '5-hour session', percent: 38, resetsAt: n + 2.3 * H, windowSec: 18000 },
+          { label: 'Weekly', percent: 21, resetsAt: n + 96 * H, windowSec: 604800 }] },
+        { id: 'codex', name: 'Codex', plan: 'Pro', limits: [
+          { label: '5-hour session', percent: 64, resetsAt: n + 4.1 * H, windowSec: 18000 },
+          { label: 'Weekly', percent: 27, resetsAt: n + 132 * H, windowSec: 604800 }] },
+        { id: 'claude', name: 'Claude', plan: 'Max 5x', limits: [
+          { label: '5-hour session', percent: 86, resetsAt: n + 0.7 * H, windowSec: 18000 },
+          { label: 'Weekly', percent: 52, resetsAt: n + 76.8 * H, windowSec: 604800 }] }
       ] },
       work: { sessions: [
         { id: 'antigravity:1', tool: 'antigravity', name: 'phonebox', project: 'phonebox', status: 'busy', since: n - 4 * 60e3 },
@@ -170,9 +215,9 @@
   }
 
   window.ZZZ = {
-    cfg: C, pb: pb, el: el, pad: pad, dur: dur, clock: clock, clamp: clamp,
+    cfg: C, pb: pb, el: el, pad: pad, dur: dur, cd: cd, clock: clock, clamp: clamp, agentCfg: agentCfg,
     asset: asset, media: media, api: api, every: every,
-    AGENTS: AGENTS, pickLimit: pickLimit, provider: provider, pushed: pushed, mock: mock,
+    AGENTS: AGENTS, pickLimit: pickLimit, pickDualLimits: pickDualLimits, provider: provider, pushed: pushed, mock: mock,
     on: function (k, f) { pb.on(k, f); },
     data: function (k) { return pb.data && pb.data[k]; },
     goto: function (ref) { pb.goto(ref); },

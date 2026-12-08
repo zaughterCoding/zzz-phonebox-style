@@ -2,6 +2,9 @@
 
   GET  /healthz                     what is running (no secrets)
   GET  /assets/<path>               the theme's local files (images, fonts, avatars) for the sandboxed widgets
+  GET  /local-assets/<path>         the private, git-ignored material library (never redistributed)
+  GET  /api/local-assets/mindscapes {"files": ["local-assets/mindscapes/<file>", ...]}
+  GET  /api/local-assets/tickets    {"months": {"1": "local-assets/check-in-tickets-v2/<file>", ...}}
   GET  /music/state                 queue snapshot
   POST /music/mode?m=night|fav      switch playlist tab
   POST /music/play?id=<track>       play a slot disc
@@ -36,7 +39,44 @@ mimetypes.add_type('font/ttf', '.ttf')
 mimetypes.add_type('application/json', '.json')
 mimetypes.add_type('text/javascript', '.js')
 
-STATIC = {'assets': ROOT / 'assets', 'preview': ROOT / 'preview', 'dist': ROOT / 'dist', 'mock': ROOT / 'mock'}
+STATIC = {'assets': ROOT / 'assets', 'local-assets': ROOT / 'local-assets',
+          'preview': ROOT / 'preview', 'dist': ROOT / 'dist', 'mock': ROOT / 'mock'}
+
+IMAGE_EXT = {'.png', '.jpg', '.jpeg', '.webp'}
+MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
+          'July', 'August', 'September', 'October', 'November', 'December']
+
+
+def local_mindscapes():
+    """local-assets/mindscapes2/* (preferred) or mindscapes/* images, sorted, as paths relative to ROOT."""
+    for folder in ('mindscapes2', 'mindscapes'):
+        d = ROOT / 'local-assets' / folder
+        if not d.is_dir():
+            continue
+        files = [f'local-assets/{folder}/{f.name}' for f in sorted(d.iterdir(), key=lambda f: f.name.lower())
+                 if f.is_file() and f.suffix.lower() in IMAGE_EXT]
+        if files:
+            return files
+    return []
+
+
+def local_tickets():
+    """{"1": "local-assets/check-in-tickets-v2/...January 2026.png", ...}; the newest year wins for a repeated month."""
+    d = ROOT / 'local-assets' / 'check-in-tickets-v2'
+    out, years = {}, {}
+    if not d.is_dir():
+        return out
+    for f in sorted(d.iterdir(), key=lambda f: f.name):
+        if not f.is_file() or f.suffix.lower() not in IMAGE_EXT:
+            continue
+        for i, name in enumerate(MONTHS, 1):
+            if re.search(rf'\b{name}\b', f.name, re.I):
+                y = re.search(r'(19|20)\d\d', f.name)
+                y = int(y.group(0)) if y else 0
+                if str(i) not in out or y >= years[str(i)]:
+                    out[str(i)], years[str(i)] = f'local-assets/check-in-tickets-v2/{f.name}', y
+                break
+    return out
 
 
 def log(msg):
@@ -243,6 +283,10 @@ class Handler(BaseHTTPRequestHandler):
                                                           'status': m.status, 'error': m.error}})
         if path == '/music/state':
             return self._send(200, m.state())
+        if path == '/api/local-assets/mindscapes':
+            return self._send(200, {'files': local_mindscapes()}, extra={'Cache-Control': 'no-store'})
+        if path == '/api/local-assets/tickets':
+            return self._send(200, {'months': local_tickets()}, extra={'Cache-Control': 'no-store'})
         if path.startswith('/music/mock-cover/'):
             tid = path.rsplit('/', 1)[1].removesuffix('.svg')
             return self._send(200, MockSource.cover_svg(tid), 'image/svg+xml', {'Cache-Control': 'max-age=86400'})
@@ -287,7 +331,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, {'error': 'not found'})
         ctype = mimetypes.guess_type(target.name)[0] or 'application/octet-stream'
         data = target.read_bytes()
-        cache = 'no-store' if base.name in ('preview', 'dist', 'mock') else 'max-age=300'
+        cache = ('no-store' if base.name in ('preview', 'dist', 'mock')
+                 else 'max-age=3600' if base.name == 'local-assets' else 'max-age=300')
         self._send(200, data, ctype, {'Cache-Control': cache})
 
 

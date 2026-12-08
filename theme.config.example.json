@@ -8,12 +8,14 @@
   },
   "quotaWindow": "shortest",
   "agents": {
-    "gemini": { "label": "Antigravity", "sub": "GEMINI", "avatar": ["agents/gemini.png", "agents/gemini.svg"] },
-    "gpt": { "label": "Codex", "sub": "GPT", "avatar": ["agents/gpt.png", "agents/gpt.svg"] },
-    "claude": { "label": "Claude Code", "sub": "CLAUDE", "avatar": ["agents/claude.png", "agents/claude.svg"] }
+    "gemini": { "label": "氖基米", "sub": "GEMINI", "avatar": ["local-assets/agents/naigimi.jpg", "agents/gemini.png", "agents/gemini.svg"] },
+    "gpt": { "label": "Codex", "sub": "GPT", "avatar": ["local-assets/agents/gpt.jpg", "agents/gpt.png", "agents/gpt.svg"] },
+    "claude": { "label": "Claude Code", "sub": "CLAUDE", "avatar": ["local-assets/agents/claude.jpg", "agents/claude.png", "agents/claude.svg"] }
   },
   "home": {
-    "operator": "PROXY-01",
+    "operator": "Zaughter",
+    "avatar": ["local-assets/agents/naigimi.jpg", "local-assets/ui/avatar-eous.png", "agents/gemini.svg"],
+    "mindscapeSeconds": 60,
     "district": "NEW ERIDU // SIXTH STREET",
     "posters": [
       ["home/poster-1.jpg", "home/poster-1.svg"],
@@ -22,14 +24,19 @@
     "posterSeconds": 15
   },
   "music": {
-    "shopBg": ["music/shop-bg.jpg", "music/shop-bg.svg"],
+    "shopBg": ["local-assets/music/elfy-shop-bg.jpg", "local-assets/music/shop-bardic-needle.png", "music/shop-bg.jpg", "music/shop-bg.svg"],
     "tabs": { "night": "夜鹿歌单", "fav": "喜爱歌单" }
+  },
+  "quotas": {
+    "bangboo": ["local-assets/ui/eous-portrait.png", "local-assets/ui/avatar-eous.png"]
   },
   "work": {
     "pushPrefix": "zzz-task-",
     "staleMinutes": 30,
+    "client": "Zaughter",
     "questTitle": "AI 小队 · 联合委托",
-    "questArea": "本地工作站 · 推荐等级 Lv.60"
+    "questArea": "规模 小型 · 推荐等级 Lv.60",
+    "bannerBg": ["local-assets/work/sixth-street-station.png", "local-assets/work/sixth-street.png", "local-assets/work/poi-hdd.png"]
   },
   "inlineAssets": []
 }
