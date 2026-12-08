@@ -1,0 +1,349 @@
+<!--ZZZ:HEAD-->
+<style>
+  body { background: var(--zzz-bg); }
+  .deck { height: 100%; display: grid; grid-template-columns: 41% 1fr; }
+
+  /* ---------- left: record shop ---------- */
+  .shop { position: relative; overflow: hidden; border-right: var(--zzz-stroke) solid #000; }
+  .shop .bg { position: absolute; inset: 0; }
+  .shop .bg .zzz-media, .shop .bg svg { width: 100%; height: 100%; object-fit: cover; }
+  .shop .vig { position: absolute; inset: 0; background:
+      radial-gradient(120% 90% at 40% 40%, transparent 30%, rgba(0,0,0,.75) 100%),
+      linear-gradient(0deg, rgba(0,0,0,.9) 0, rgba(0,0,0,.2) 55%, rgba(0,0,0,.55) 100%); }
+  .shop .top { position: absolute; top: 3vh; left: 2vw; right: 2vw; display: flex; justify-content: space-between; align-items: center; }
+  .shop .info { position: absolute; left: 2.2vw; right: 2vw; bottom: 4vh; display: flex; flex-direction: column; gap: 1.6vh; }
+  .shop .name { font-size: 10vh; line-height: 1; text-shadow: 4px 4px 0 #000; }
+  .shop .name b { color: var(--zzz-acid); }
+  .shop .pl { font-size: 3.4vh; color: var(--zzz-text); }
+  .shop .pl .zzz-num { color: var(--zzz-acid); }
+  .shop .chips { display: flex; gap: .8vw; flex-wrap: wrap; }
+  .shop .chips .zzz-pill { font-size: 2.6vh; padding: .1em .8em; }
+  .shop .err { font-size: 2.4vh; color: var(--zzz-warn); font-family: var(--zzz-font-mono); }
+
+  /* ---------- right: disc tuner ---------- */
+  .tuner { position: relative; display: grid; grid-template-rows: 10vh 1fr 21vh; padding: 2.2vh 2vw 2.6vh; }
+  .tuner .head { display: flex; align-items: center; gap: 1.2vw; }
+  .tuner .title { font-size: 4.2vh; white-space: nowrap; }
+  .tuner .head .zzz-tag { font-size: 2.2vh; }
+  .tabs { margin-left: auto; display: flex; gap: .6vw; }
+  .tab { font-size: 3.4vh; height: 7vh; padding: 0 1.6vw; background: #000; color: var(--zzz-text-2); box-shadow: 0 4px 0 #000; transition: transform .06s, box-shadow .06s; }
+  .tab:active { transform: skewX(var(--zzz-skew)) translateY(2px); box-shadow: 0 2px 0 #000; }
+  .tab.on { background: var(--zzz-acid); color: #000; }
+
+  .ring { position: relative; min-height: 0; }
+  .disc { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); }
+  .disc .vin {
+    position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+    border: var(--zzz-stroke) solid #000;
+    background: repeating-radial-gradient(circle, #121215 0 2px, #1c1c20 2px 4px);
+    box-shadow: 0 6px 0 #000;
+  }
+  .disc .cov { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+  .disc .cov img, .disc .cov svg { width: 100%; height: 100%; object-fit: cover; }
+  .disc .hole { position: absolute; left: 50%; top: 50%; width: 11%; height: 11%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--zzz-bg); border: 2px solid #000; box-shadow: 0 0 0 3px rgba(255,255,255,.12); }
+
+  .center .cov { inset: 7%; border: 3px solid #000; }
+  .center .vin { box-shadow: 0 8px 0 #000, 0 0 0 .9vh #2a2a30; transition: box-shadow .4s; }
+  .center.playing .vin { box-shadow: 0 8px 0 #000, 0 0 0 .9vh var(--zzz-acid), 0 0 4vh rgba(216,250,0,.35); }
+  .center .spin { position: absolute; inset: 0; animation: spin 16s linear infinite; animation-play-state: paused; }
+  .center.playing .spin { animation-play-state: running; }
+  .center:not(.playing) .cov { filter: brightness(.5) saturate(.6); }
+  .center .cov { transition: filter .4s; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .slot { cursor: pointer; transition: transform .2s var(--zzz-ease); }
+  .slot:active { transform: translate(-50%, -48%); }
+  .slot .cov { inset: 9%; border: 2px solid #000; }
+  .slot.empty { opacity: .3; pointer-events: none; }
+  .slot .lbl { position: absolute; top: -1.2vh; left: 50%; transform: translateX(-50%) skewX(var(--zzz-skew)); background: #000; color: var(--zzz-acid);
+    font: 700 2.2vh var(--zzz-font-mono); padding: .1em .6em; border-radius: 4px; border: 1px solid #333; z-index: 2; }
+  .slot .nm { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 1vh; width: 150%; text-align: center;
+    font-size: 2.3vh; color: var(--zzz-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--zzz-font-cjk); font-weight: 700; }
+  .slot.flash .vin { animation: flash .5s; }
+  @keyframes flash { 0% { box-shadow: 0 6px 0 #000, 0 0 0 .8vh var(--zzz-acid); } 100% { box-shadow: 0 6px 0 #000; } }
+
+  .now { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; column-gap: 2vw; row-gap: 1.2vh; align-items: center; }
+  .now .song { font-size: 5vh; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now .artist { font-size: 3vh; color: var(--zzz-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now .bar { grid-column: 1 / 2; display: flex; align-items: center; gap: 1vw; font-size: 2.6vh; color: var(--zzz-text-2); }
+  .now .bar .zzz-track { flex: 1; height: 1.8vh; }
+  .ctl { grid-row: 1 / 4; grid-column: 2; display: flex; align-items: center; gap: .3vw; padding: 1vh; background: #000; border-radius: 999px; border: var(--zzz-stroke) solid #000; box-shadow: 0 0 0 2px #2b2b31; }
+  .ctl .zzz-key { width: 11vh; height: 11vh; display: grid; place-items: center; }
+  .ctl .zzz-key.big { width: 15vh; height: 15vh; }
+  .ctl svg { width: 45%; height: 45%; }
+</style>
+<div class="deck zzz-crt">
+  <section class="shop">
+    <div class="bg" id="bg"></div>
+    <div class="vig"></div>
+    <div class="top">
+      <span class="zzz-pill is-acid" style="font-size:2.8vh"><span>RECORD SHOP</span></span>
+      <span class="zzz-tag zzz-rec" style="font-size:2.3vh">NOW SPINNING</span>
+    </div>
+    <div class="info">
+      <div class="name zzz-display" id="shopName">唱针<b>·</b>音像店</div>
+      <div class="pl zzz-cjk"><span id="plName">—</span> · <span class="zzz-num" id="plCount">0</span> 首</div>
+      <div class="chips">
+        <span class="zzz-pill" id="chipMode"><span>RANDOM ×6</span></span>
+        <span class="zzz-pill" id="chipSrc"><span>MOCK</span></span>
+        <span class="zzz-pill" id="chipEng"><span>PHONE</span></span>
+      </div>
+      <div class="err zzz-hide" id="err"></div>
+    </div>
+  </section>
+
+  <section class="tuner zzz-ripple">
+    <div class="head">
+      <div class="title zzz-display">唱片调律</div>
+      <span class="zzz-tag">DISC-TUNER // <b>6 SLOT</b></span>
+      <div class="tabs" id="tabs"></div>
+    </div>
+    <div class="ring" id="ring"></div>
+    <div class="now">
+      <div class="song zzz-cjk" id="song">—</div>
+      <div class="ctl">
+        <button class="zzz-key" id="prev" aria-label="上一首"><svg viewBox="0 0 24 24" fill="#F2F2F4"><path d="M6 5h3v14H6zM20 5v14L9 12z"/></svg></button>
+        <button class="zzz-key is-acid big" id="toggle" aria-label="播放/暂停"><svg viewBox="0 0 24 24" fill="#000" id="toggleIc"></svg></button>
+        <button class="zzz-key" id="next" aria-label="下一首"><svg viewBox="0 0 24 24" fill="#F2F2F4"><path d="M15 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+      </div>
+      <div class="artist" id="artist">—</div>
+      <div class="bar"><span class="zzz-num" id="pos">0:00</span><div class="zzz-track"><div class="fill" id="prog" style="transition:none"></div></div><span class="zzz-num" id="dur">0:00</span></div>
+    </div>
+  </section>
+</div>
+<audio id="au" preload="auto"></audio>
+<script>
+  var M = ZZZ.cfg.music || {}, TABS = M.tabs || { night: '夜鹿歌单', fav: '喜爱歌单' };
+  var $ = function (id) { return document.getElementById(id); };
+  var au = $('au'), bridge = String(ZZZ.cfg.bridge || '').replace(/\/+$/, '');
+  var PLAY = '<path d="M7 4v16l14-8z"/>', PAUSE = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+  if (M.shopName) $('shopName').textContent = M.shopName;
+
+  // ------------------------------------------------------------------ backgrounds & placeholders
+  function shopPlaceholder() {
+    var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), h = '';
+    s.setAttribute('viewBox', '0 0 400 500'); s.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    var cols = ['#3a2a4a', '#24384a', '#4a2a2a', '#2f4a2a', '#4a432a', '#2a2a2a'];
+    for (var r = 0; r < 5; r++) for (var c = 0; c < 9; c++)
+      h += '<rect x="' + (12 + c * 42) + '" y="' + (30 + r * 92) + '" width="36" height="78" fill="' + cols[(r * 7 + c * 3) % 6] + '" stroke="#000" stroke-width="2"/>';
+    s.innerHTML = '<rect width="400" height="500" fill="#121016"/>' + h + '<rect y="0" width="400" height="500" fill="url(#g)"/>' +
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d00" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs>';
+    return s;
+  }
+  ZZZ.media($('bg'), M.shopBg || ['music/shop-bg.jpg', 'music/shop-bg.svg'], shopPlaceholder);
+  function coverUrl(t) { return !t || !t.cover ? '' : t.cover.charAt(0) === '/' ? bridge + t.cover : t.cover; }
+  function setCover(box, t) {
+    var url = coverUrl(t), img = box.firstChild;
+    if (img && img.getAttribute('data-src') === url) return;
+    box.replaceChildren();
+    if (!url) return;
+    img = ZZZ.el('img'); img.alt = ''; img.setAttribute('data-src', url); img.referrerPolicy = 'no-referrer';
+    img.onerror = function () { img.remove(); };
+    img.src = url; box.appendChild(img);
+  }
+
+  // ------------------------------------------------------------------ discs
+  var ring = $('ring');
+  function disc(cls) {
+    var d = ZZZ.el('div', 'disc ' + cls), spin = ZZZ.el('div', 'spin'), vin = ZZZ.el('div', 'vin'), cov = ZZZ.el('div', 'cov');
+    spin.appendChild(vin); spin.appendChild(cov); spin.appendChild(ZZZ.el('i', 'hole'));
+    d.appendChild(spin); ring.appendChild(d);
+    return { el: d, cov: cov };
+  }
+  var center = disc('center'), slots = [];
+  for (var k = 0; k < 6; k++) (function (k) {
+    var s = disc('slot'); s.lbl = ZZZ.el('span', 'lbl'); s.nm = ZZZ.el('span', 'nm');
+    s.el.appendChild(s.lbl); s.el.appendChild(s.nm);
+    s.el.onclick = function () { if (s.track) act('play', { id: s.track.id }); };
+    slots.push(s);
+  })(k);
+
+  // hexagon: slots 0-2 on the left (top, middle, bottom), 3-5 on the right (top, middle, bottom)
+  var ANG = [120, 180, 240, 60, 0, 300];
+  function layout() {
+    var w = ring.clientWidth, h = ring.clientHeight, cx = w / 2, cy = h / 2;
+    // largest centre disc for which the six slots fit around it without overlapping (label + name need ~6vh)
+    var R = Math.min(h * 0.42, w * 0.22), r, gap, rx, ry, ok = false;
+    for (var n = 0; n < 60 && !ok; n++, R *= 0.97) {
+      r = R * 0.45; gap = Math.max(6, R * 0.1);
+      var need = R + r + gap;
+      ry = Math.max(0, h / 2 - r - h * 0.08);
+      rx = w / 2 - r - 6;
+      var dy = ry * Math.sin(Math.PI / 3);
+      ok = rx >= need && Math.pow(rx / 2, 2) + dy * dy >= need * need;
+    }
+    place(center.el, cx, cy, R * 2);
+    slots.forEach(function (s, i) {
+      var a = ANG[i] * Math.PI / 180;
+      place(s.el, cx + rx * Math.cos(a), cy - ry * Math.sin(a), r * 2);
+    });
+  }
+  function place(el, x, y, size) { el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = el.style.height = size + 'px'; }
+  window.addEventListener('resize', layout); layout();
+
+  // tabs
+  var tabEls = {};
+  ['night', 'fav'].forEach(function (m) {
+    var b = ZZZ.el('button', 'zzz-pill tab'); b.appendChild(ZZZ.el('span', null, TABS[m]));
+    b.onclick = function () { if (!S || S.mode !== m) act('mode', { m: m }); };
+    $('tabs').appendChild(b); tabEls[m] = b;
+  });
+
+  // ------------------------------------------------------------------ sources
+  // The bridge is the queue; without it a local mock queue (no sound, simulated time) keeps the page usable.
+  var BridgeSrc = {
+    name: 'bridge',
+    state: function () { return ZZZ.api('/music/state'); },
+    act: function (a, q) {
+      var qs = Object.keys(q || {}).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&');
+      return ZZZ.api('/music/' + a + (qs ? '?' + qs : ''), { method: 'POST' });
+    }
+  };
+  var LocalSrc = (function () {
+    var C = ['#D8FA00', '#FF4D00', '#4C8DFF', '#10C9A0', '#FF8A3D', '#B36BFF'];
+    function mk(p, names) {
+      return names.map(function (n, i) {
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#18181C"/><rect x="-20" y="38" width="140" height="22" fill="' + C[i % 6] + '" transform="rotate(' + (i * 29 % 90 - 45) + ' 50 50)"/><text x="8" y="92" font-size="11" font-family="monospace" fill="#fff">' + p + i + '</text></svg>';
+        return { id: p + i, name: n[0], artist: n[1], cover: 'data:image/svg+xml,' + encodeURIComponent(svg), duration: 30 };
+      });
+    }
+    var pools = {
+      night: mk('n', [['霓虹回声', 'Static Ferry'], ['六分街雨夜', 'Hollow Tape'], ['空洞边缘', 'Cassette Hounds'], ['Proxy Drive', 'NEON/KID'], ['深夜录像带', 'Lo-Fi Ether'], ['地铁末班', 'Rail Ghost'], ['磁带未来', 'Chrome Saint'], ['电波残响', 'Signal Lost'], ['Acid Lemon', 'Sour Volt'], ['第七区天台', 'Skyline 07']]),
+      fav: mk('f', [['晨光咖啡', 'Morning Unit'], ['City Pop 83', 'Tokyo Mirage'], ['慢速心跳', 'Slow BPM'], ['Vinyl Rain', 'Groove Cat'], ['海边便利店', 'Late Shift'], ['Retro Arcade', 'Coin Op'], ['橙色警报', 'Siren Club'], ['Polaroid', 'Kodak Kid']])
+    };
+    var st = { mode: 'night', night: 0, fav: 0, slots: [], hist: [], playing: false, position: 0, rev: 0 };
+    function draw() { var ids = pools.night.map(function (t, i) { return i; }).filter(function (i) { return i !== st.night; }); ids.sort(function () { return Math.random() - .5; }); st.slots = ids.slice(0, 6); }
+    draw();
+    function snap() {
+      var p = pools[st.mode], n = p.length, cur = p[st[st.mode]], sl;
+      if (st.mode === 'night') sl = st.slots.map(function (i) { return p[i]; });
+      else sl = [1, 2, 3].map(function (k) { return p[(st.fav - k + n * 3) % n]; }).concat([1, 2, 3].map(function (k) { return p[(st.fav + k) % n]; }));
+      return Promise.resolve({ mode: st.mode, current: cur, slots: sl, playing: st.playing, position: st.position, duration: cur.duration, rev: ++st.rev,
+        playlists: { night: { name: 'MOCK · 夜鹿', count: pools.night.length }, fav: { name: 'MOCK · 喜爱', count: pools.fav.length } }, source: 'local', engine: 'local' });
+    }
+    function next() {
+      st.position = 0;
+      if (st.mode === 'night') { st.hist.push(st.night); var c; do { c = Math.floor(Math.random() * pools.night.length); } while (c === st.night); st.night = c; draw(); }
+      else st.fav = (st.fav + 1) % pools.fav.length;
+    }
+    setInterval(function () { if (!st.playing) return; st.position += 1; if (st.position >= 30) { next(); } if (S && S.engine === 'local') snap().then(apply); }, 1000);
+    return {
+      name: 'local',
+      state: snap,
+      act: function (a, q) {
+        if (a === 'mode') { st.mode = q.m; st.position = 0; }
+        if (a === 'next') { next(); st.playing = true; }
+        if (a === 'prev') { st.position = 0; if (st.mode === 'night') { if (st.hist.length) { st.night = st.hist.pop(); draw(); } } else st.fav = (st.fav - 1 + pools.fav.length) % pools.fav.length; }
+        if (a === 'toggle') st.playing = !st.playing;
+        if (a === 'play') { var p = pools[st.mode]; var i = p.findIndex(function (t) { return t.id === q.id; }); if (i >= 0) { if (st.mode === 'night') { st.hist.push(st.night); st.night = i; draw(); } else st.fav = i; st.position = 0; st.playing = true; } }
+        return snap();
+      }
+    };
+  })();
+
+  var src = LocalSrc, S = null, loadedId = null, firstLoad = true;
+  function act(a, q) {
+    return src.act(a, q).then(apply).catch(function (e) { showErr('操作失败：' + e.message); });
+  }
+  function showErr(t) { $('err').textContent = t || ''; $('err').classList.toggle('zzz-hide', !t); }
+
+  // ------------------------------------------------------------------ render
+  function apply(s) {
+    if (!s) return;
+    var prev = S; S = s;
+    var phone = s.engine === 'phone';
+    Object.keys(tabEls).forEach(function (m) { tabEls[m].classList.toggle('on', s.mode === m); });
+    var pl = (s.playlists || {})[s.mode] || {};
+    $('plName').textContent = pl.name || TABS[s.mode];
+    $('plCount').textContent = pl.count || 0;
+    $('chipMode').firstChild.textContent = s.mode === 'night' ? 'RANDOM ×6' : 'SEQUENCE ±3';
+    $('chipSrc').firstChild.textContent = { ncm: 'NETEASE', mock: 'MOCK', local: 'OFFLINE MOCK' }[s.source] || String(s.source).toUpperCase();
+    $('chipSrc').className = 'zzz-pill' + (s.source === 'ncm' ? ' is-acid' : '');
+    $('chipEng').firstChild.textContent = { phone: '手机播放', pc: '电脑播放', local: '无桥预览' }[s.engine] || s.engine;
+    showErr(s.error || '');
+
+    var cur = s.current;
+    $('song').textContent = cur ? cur.name : '— 没有歌曲 —';
+    $('artist').textContent = cur ? (cur.artist || '') + (cur.album ? ' · ' + cur.album : '') : (s.status === 'loading' ? '正在读取歌单…' : '');
+    setCover(center.cov, cur);
+    var playing = phone ? !au.paused : !!s.playing;
+    center.el.classList.toggle('playing', playing);
+    $('toggleIc').innerHTML = playing ? PAUSE : PLAY;
+
+    var LBL = s.mode === 'night' ? ['01', '02', '03', '04', '05', '06'] : ['-1', '-2', '-3', '+1', '+2', '+3'];
+    slots.forEach(function (sl, i) {
+      var t = (s.slots || [])[i] || null, changed = (sl.track && sl.track.id) !== (t && t.id);
+      sl.track = t;
+      sl.el.classList.toggle('empty', !t);
+      sl.lbl.textContent = LBL[i];
+      sl.nm.textContent = t ? t.name : '';
+      setCover(sl.cov, t);
+      if (changed && prev) { sl.el.classList.remove('flash'); void sl.el.offsetWidth; sl.el.classList.add('flash'); }
+    });
+
+    if (phone) syncAudio(s); else progress(s.position || 0, s.duration || (cur && cur.duration) || 0);
+  }
+
+  function syncAudio(s) {
+    var cur = s.current;
+    if (!cur) { au.pause(); return; }
+    if (cur.id !== loadedId) {
+      loadedId = cur.id;
+      au.src = bridge + '/music/stream/' + encodeURIComponent(cur.id);
+      if (firstLoad && s.position > 1) {
+        var at = s.position;
+        au.addEventListener('loadedmetadata', function once() { au.removeEventListener('loadedmetadata', once); try { au.currentTime = at; } catch (e) {} });
+      }
+      firstLoad = false;
+      if (s.playing) au.play().catch(function () { reportPlaying(false); });
+    } else if (s.playing && au.paused) au.play().catch(function () {});
+    else if (!s.playing && !au.paused) au.pause();
+  }
+  function progress(pos, dur) {
+    $('pos').textContent = ZZZ.clock(pos * 1000);
+    $('dur').textContent = ZZZ.clock(dur * 1000);
+    $('prog').style.width = (dur ? ZZZ.clamp(pos / dur * 100, 0, 100) : 0) + '%';
+  }
+  function reportPlaying(p) { if (src === BridgeSrc) BridgeSrc.act('report', { playing: p ? 1 : 0, pos: au.currentTime || 0 }).catch(function () {}); }
+
+  au.addEventListener('timeupdate', function () { if (S && S.engine === 'phone') progress(au.currentTime, au.duration || (S.current && S.current.duration) || 0); });
+  au.addEventListener('play', function () { if (S) apply(S); });
+  au.addEventListener('pause', function () { if (S) apply(S); });
+  au.addEventListener('ended', function () { if (S && S.current) act('ended', { id: S.current.id }); });
+  au.addEventListener('error', function () {
+    if (!S || !S.current || !au.getAttribute('src')) return;
+    showErr('无法播放《' + S.current.name + '》，已跳过');
+    setTimeout(function () { act('ended', { id: S.current.id, skip: 1 }); }, 1200);
+  });
+  setInterval(function () { if (S && S.engine === 'phone' && !au.paused) reportPlaying(true); }, 10000);
+
+  // ------------------------------------------------------------------ controls
+  $('toggle').onclick = function () {
+    if (S && S.engine === 'phone') {
+      if (au.paused) { au.play().catch(function () {}); } else au.pause();
+      act('report', { playing: au.paused ? 0 : 1, pos: au.currentTime || 0 });
+      return;
+    }
+    act('toggle');
+  };
+  $('next').onclick = function () { act('next'); };
+  $('prev').onclick = function () { act('prev'); };
+
+  // ------------------------------------------------------------------ connect
+  function connect(tries) {
+    BridgeSrc.state().then(function (s) {
+      src = BridgeSrc; apply(s);
+    }, function () {
+      if (tries > 0) return setTimeout(function () { connect(tries - 1); }, 2000);
+      if (!S) LocalSrc.state().then(apply);
+      setTimeout(function () { if (src === LocalSrc) connect(0); }, 10000); // the bridge may start later
+    });
+  }
+  connect(2);
+  // the pc engine and other panels change the queue too: poll (fast while the pc plays, slow otherwise)
+  setInterval(function () {
+    if (src !== BridgeSrc) return;
+    if (S && S.engine === 'phone' && Date.now() % 15000 > 1000) return;
+    BridgeSrc.state().then(function (s) { if (!S || s.rev !== S.rev || s.engine === 'pc') apply(s); }).catch(function () {});
+  }, 1000);
+</script>

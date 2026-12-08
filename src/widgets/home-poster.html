@@ -1,0 +1,62 @@
+<!--ZZZ:HEAD-->
+<style>
+  .poster {
+    position: relative; height: 100%; overflow: hidden; background: var(--zzz-card);
+    border: var(--zzz-stroke) solid #000; border-radius: var(--zzz-radius);
+  }
+  .art { position: absolute; inset: 0; }
+  .art .zzz-media, .art svg { width: 100%; height: 100%; object-fit: cover; }
+  .art { transition: opacity .6s; }
+  .art.fade { opacity: 0; }
+  .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.82) 0 30%, rgba(0,0,0,.1) 70%), linear-gradient(0deg, rgba(0,0,0,.6), transparent 45%); }
+  .meta { position: absolute; left: 4vw; bottom: 6vh; right: 4vw; display: flex; flex-direction: column; gap: 2vh; }
+  .meta .zzz-pill { align-self: flex-start; font-size: 7vh; }
+  .title { font-size: 13vh; line-height: 1; font-family: var(--zzz-font-display); font-style: italic; text-shadow: 3px 3px 0 #000; }
+  .corner { position: absolute; top: 4vh; right: 3vw; font-size: 5.5vh; }
+  .dots { position: absolute; top: 5vh; left: 4vw; display: flex; gap: 1vw; }
+  .dots i { width: 3.2vw; height: 1.6vh; transform: skewX(var(--zzz-skew)); background: rgba(255,255,255,.25); border: 1px solid #000; }
+  .dots i.on { background: var(--zzz-acid); }
+</style>
+<div class="poster zzz-crt" id="p">
+  <div class="art" id="art"></div>
+  <div class="shade"></div>
+  <div class="dots" id="dots"></div>
+  <div class="zzz-tag corner">VIDEO STORE // <b>RANDOM PLAY</b></div>
+  <div class="meta">
+    <span class="zzz-pill is-acid"><span>NOW SHOWING</span></span>
+    <div class="title zzz-cjk" id="title">今日推荐录像带</div>
+  </div>
+</div>
+<script>
+  var H = ZZZ.cfg.home || {};
+  var posters = H.posters && H.posters.length ? H.posters : [['home/poster-1.svg']];
+  var titles = H.posterTitles || ['今日推荐录像带', '邦布出租中', '深夜特映'];
+  var art = document.getElementById('art'), dots = document.getElementById('dots'), i = 0;
+  posters.forEach(function () { dots.appendChild(ZZZ.el('i')); });
+
+  // original placeholder: a cassette on acid stripes (shown when no poster file loads)
+  function placeholder() {
+    var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg');
+    s.setAttribute('viewBox', '0 0 400 200'); s.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    s.innerHTML = '<defs><pattern id="st" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">' +
+      '<rect width="12" height="24" fill="#D8FA00"/><rect x="12" width="12" height="24" fill="#18181C"/></pattern></defs>' +
+      '<rect width="400" height="200" fill="url(#st)" opacity=".22"/>' +
+      '<g transform="translate(225 40) skewX(-12)"><rect width="150" height="96" rx="10" fill="#18181C" stroke="#000" stroke-width="5"/>' +
+      '<rect x="14" y="14" width="122" height="28" rx="4" fill="#D8FA00" stroke="#000" stroke-width="3"/>' +
+      '<circle cx="48" cy="68" r="14" fill="#0B0B0D" stroke="#9A9AA2" stroke-width="3"/><circle cx="102" cy="68" r="14" fill="#0B0B0D" stroke="#9A9AA2" stroke-width="3"/>' +
+      '<rect x="62" y="62" width="26" height="12" fill="#FF4D00"/></g>';
+    return s;
+  }
+  function show() {
+    art.classList.add('fade');
+    setTimeout(function () {
+      ZZZ.media(art, posters[i], placeholder);
+      document.getElementById('title').textContent = titles[i % titles.length];
+      [].forEach.call(dots.children, function (d, k) { d.className = k === i ? 'on' : ''; });
+      art.classList.remove('fade');
+    }, 300);
+  }
+  show();
+  if (posters.length > 1) setInterval(function () { i = (i + 1) % posters.length; show(); }, (H.posterSeconds || 15) * 1000);
+  document.getElementById('p').onclick = function () { ZZZ.goto(ZZZ.page('music')); };
+</script>

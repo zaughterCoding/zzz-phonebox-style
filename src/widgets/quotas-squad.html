@@ -1,0 +1,174 @@
+<!--ZZZ:HEAD-->
+<style>
+  body { background: var(--zzz-bg); }
+  .stage { position: relative; height: 100%; display: grid; grid-template-rows: 7vh 46vh 1fr; gap: 2vh; padding: 2.4vh 2.4vw 2.4vh; }
+  .stage::before { /* acid hazard stripe on the left edge */
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: .9vw;
+    background: repeating-linear-gradient(-45deg, var(--zzz-acid) 0 10px, #000 10px 20px); opacity: .85;
+  }
+  .head { display: flex; align-items: center; gap: 1.6vw; }
+  .head .zzz-pill { font-size: 3.4vh; height: 5.6vh; }
+  .head .grow { flex: 1; height: 2px; background: linear-gradient(90deg, #2b2b31, transparent); }
+  .head .zzz-tag { font-size: 2.4vh; }
+
+  /* ---------- HUD: three enlarged squad energy gauges ---------- */
+  .hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; min-height: 0; }
+  .g {
+    position: relative; display: grid; grid-template-columns: 13vh 1fr; grid-template-rows: auto auto 1fr auto auto; column-gap: 1.4vw; row-gap: 1.2vh;
+    padding: 2vh 1.6vw 2vh 1.2vw; background: var(--zzz-card); border: var(--zzz-stroke) solid #000; border-radius: var(--zzz-radius);
+    box-shadow: inset 0 0 0 1px var(--zzz-line), 0 4px 0 #000;
+  }
+  .g .face {
+    grid-row: 1 / 4; width: 13vh; height: 15vh; overflow: hidden; align-self: start;
+    transform: skewX(var(--zzz-skew)); border: var(--zzz-stroke) solid #000; border-radius: 8px;
+    background: var(--c); box-shadow: 4px 4px 0 #000;
+  }
+  .g .face > div { width: 140%; height: 100%; margin-left: -20%; transform: skewX(var(--zzz-unskew)); }
+  .g .face .zzz-media, .g .face svg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+  .g .who { display: flex; align-items: baseline; gap: .8vw; min-width: 0; }
+  .g .who b { font-family: var(--zzz-font-display); font-style: italic; font-size: 4.2vh; white-space: nowrap; }
+  .g .who small { font-family: var(--zzz-font-mono); font-size: 2.3vh; color: var(--zzz-text-2); letter-spacing: .12em; }
+  .g .big { display: flex; align-items: baseline; gap: .6vw; }
+  .g .big .zzz-num { font-size: 9vh; font-weight: 800; line-height: .9; color: var(--zzz-acid); }
+  .g .big .unit { font-size: 3.4vh; color: var(--zzz-text-2); font-family: var(--zzz-font-mono); }
+  .g .lim { font-size: 2.2vh; color: var(--zzz-text-3); align-self: end; font-family: var(--zzz-font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g .main { grid-column: 1 / 3; height: 4.6vh; margin-top: .6vh; }
+  .g .tick { position: absolute; top: -2px; bottom: -2px; left: 20%; width: 3px; background: var(--zzz-warn); box-shadow: 0 0 0 1px #000; z-index: 2; }
+  .g .tick::after { content: "20"; position: absolute; top: -2.6vh; left: -1vw; font: 700 1.9vh var(--zzz-font-mono); color: var(--zzz-warn); transform: skewX(var(--zzz-unskew)); }
+  .g .thin { grid-column: 1 / 3; height: 1.6vh; }
+  .g .thin .fill { background: var(--zzz-text-2); }
+  .g .reset { grid-column: 1 / 3; display: flex; justify-content: space-between; font-size: 2.6vh; color: var(--zzz-text-2); }
+  .g .reset .zzz-num { color: var(--zzz-text); font-weight: 700; }
+
+  .g.low { box-shadow: inset 0 0 0 1px var(--zzz-warn), 0 4px 0 #000; }
+  .g.low .main .fill { background: var(--zzz-warn); animation: pulse 1.2s ease-in-out infinite; }
+  .g.low .big .zzz-num { color: var(--zzz-warn); }
+  .g.off { opacity: .45; }
+  .g .err { position: absolute; top: 1.4vh; right: 1.2vw; font-size: 2.6vh; }
+  @keyframes pulse { 50% { filter: brightness(1.45); } }
+
+  /* ---------- roster: three skewed character slots ---------- */
+  .roster { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; min-height: 0; padding: 0 1.2vw; }
+  .slot {
+    position: relative; min-height: 0; overflow: hidden; transform: skewX(var(--zzz-skew));
+    border: var(--zzz-stroke) solid #000; border-radius: 14px; background: #121215;
+    box-shadow: 6px 6px 0 #000, inset 0 0 0 2px var(--c);
+  }
+  .slot .bg { position: absolute; inset: 0; transform: skewX(var(--zzz-unskew)) scale(1.25);
+    background: radial-gradient(60% 70% at 50% 35%, rgba(255,255,255,.08), transparent 70%); /* WebView < 111 */
+    background: radial-gradient(60% 70% at 50% 35%, color-mix(in srgb, var(--c) 45%, transparent), transparent 70%),
+      repeating-linear-gradient(-45deg, rgba(255,255,255,.035) 0 6px, transparent 6px 14px); }
+  .slot .art { position: absolute; inset: 0 -14%; transform: skewX(var(--zzz-unskew)); }
+  .slot .art .zzz-media, .slot .art svg { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+  .slot .plate {
+    position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 1vw; padding: 1.2vh 1.6vw;
+    background: linear-gradient(0deg, rgba(0,0,0,.92), rgba(0,0,0,.55)); border-top: 2px solid var(--c);
+  }
+  .slot .plate > * { transform: skewX(var(--zzz-unskew)); }
+  .slot .no { font: 800 4vh var(--zzz-font-mono); color: var(--c); }
+  .slot .nm { font-family: var(--zzz-font-display); font-style: italic; font-size: 3.6vh; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot .chip { font-size: 2.4vh; padding: .1em .7em; }
+  .slot .lv { position: absolute; top: 1.4vh; left: 2.6vw; font-size: 2.3vh; transform: skewX(var(--zzz-unskew)); }
+  .slot.low { box-shadow: 6px 6px 0 #000, inset 0 0 0 3px var(--zzz-warn); }
+</style>
+<div class="stage zzz-crt zzz-ripple">
+  <div class="head">
+    <span class="zzz-pill is-acid"><span>SQUAD // ENERGY</span></span>
+    <span class="zzz-tag">QUOTA-LINK <b id="win">5H</b></span>
+    <div class="grow"></div>
+    <span class="zzz-tag zzz-rec" id="upd">SYNC --:--</span>
+  </div>
+  <div class="hud" id="hud"></div>
+  <div class="roster" id="roster"></div>
+</div>
+<script>
+  var cfgA = ZZZ.cfg.agents || {};
+  var hud = document.getElementById('hud'), roster = document.getElementById('roster'), G = {};
+
+  // original placeholder figure (used when no avatar file loads): a hooded silhouette in the agent colour
+  function figure(a) {
+    return function () {
+      var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg');
+      s.setAttribute('viewBox', '0 0 200 260'); s.setAttribute('preserveAspectRatio', 'xMidYMax meet');
+      s.innerHTML = '<g stroke="#000" stroke-width="6" stroke-linejoin="round">' +
+        '<path d="M30 260c4-62 30-92 70-92s66 30 70 92z" fill="#26262c"/>' +
+        '<path d="M58 250l14-62h56l14 62" fill="' + a.hex + '"/>' +
+        '<circle cx="100" cy="104" r="50" fill="#f1e6da"/>' +
+        '<path d="M48 100c0-40 24-62 52-62s52 22 52 62c-14-18-34-26-52-26s-38 8-52 26z" fill="#141418"/>' +
+        '<rect x="72" y="100" width="56" height="14" rx="7" fill="' + a.hex + '"/></g>' +
+        '<text x="100" y="246" font-family="monospace" font-weight="800" font-size="26" text-anchor="middle" fill="#000">' + a.model + '</text>';
+      return s;
+    };
+  }
+  var HEX = { gemini: '#4C8DFF', gpt: '#10C9A0', claude: '#FF8A3D' };
+
+  ZZZ.AGENTS.forEach(function (a, idx) {
+    var ac = cfgA[a.key] || {}, label = ac.label || a.name, sub = ac.sub || a.model, avatar = ac.avatar || ['agents/' + a.key + '.png', 'agents/' + a.key + '.svg'];
+    a.hex = HEX[a.key];
+    // HUD gauge
+    var g = ZZZ.el('div', 'g'); g.style.setProperty('--c', a.color);
+    var face = ZZZ.el('div', 'face'), faceIn = ZZZ.el('div'); face.appendChild(faceIn);
+    var who = ZZZ.el('div', 'who'); who.appendChild(ZZZ.el('b', null, label)); who.appendChild(ZZZ.el('small', null, sub));
+    var big = ZZZ.el('div', 'big'); var pct = ZZZ.el('span', 'zzz-num', '--'); big.appendChild(pct); big.appendChild(ZZZ.el('span', 'unit', '% 剩余'));
+    var lim = ZZZ.el('div', 'lim', '—');
+    var main = ZZZ.el('div', 'zzz-track main'); var mf = ZZZ.el('div', 'fill'); main.appendChild(mf); main.appendChild(ZZZ.el('i', 'tick'));
+    var thin = ZZZ.el('div', 'zzz-track thin'); var tf = ZZZ.el('div', 'fill'); thin.appendChild(tf);
+    var reset = ZZZ.el('div', 'reset'); var rv = ZZZ.el('span', 'zzz-num', '--'); var rl = ZZZ.el('span', null, '重置倒计时');
+    reset.appendChild(rl); reset.appendChild(rv);
+    var err = ZZZ.el('span', 'zzz-pill is-warn err zzz-hide'); err.appendChild(ZZZ.el('span', null, 'ERR'));
+    [face, who, big, lim, main, thin, reset, err].forEach(function (x) { g.appendChild(x); });
+    hud.appendChild(g);
+    // roster slot
+    var slot = ZZZ.el('div', 'slot'); slot.style.setProperty('--c', a.color);
+    var art = ZZZ.el('div', 'art');
+    var plate = ZZZ.el('div', 'plate');
+    plate.appendChild(ZZZ.el('span', 'no', '0' + (idx + 1)));
+    plate.appendChild(ZZZ.el('span', 'nm', label));
+    var chip = ZZZ.el('span', 'zzz-pill chip'); var chipT = ZZZ.el('span', null, 'STANDBY'); chip.appendChild(chipT); plate.appendChild(chip);
+    slot.appendChild(ZZZ.el('div', 'bg')); slot.appendChild(art); slot.appendChild(plate);
+    slot.appendChild(ZZZ.el('span', 'zzz-tag lv', 'AGENT // ' + sub));
+    slot.onclick = function () { ZZZ.goto(ZZZ.page('work')); };
+    roster.appendChild(slot);
+
+    ZZZ.media(faceIn, avatar, figure(a));
+    ZZZ.media(art, avatar, figure(a));
+    G[a.key] = { g: g, slot: slot, pct: pct, lim: lim, mf: mf, tf: tf, rv: rv, err: err, chip: chip, chipT: chipT, limit: null };
+  });
+
+  function render(q) {
+    var w = (ZZZ.cfg.quotaWindow || 'shortest');
+    document.getElementById('win').textContent = w === 'shortest' ? 'SHORTEST WINDOW' : String(w).toUpperCase();
+    var d = new Date(); document.getElementById('upd').textContent = 'SYNC ' + ZZZ.pad(d.getHours()) + ':' + ZZZ.pad(d.getMinutes());
+    ZZZ.AGENTS.forEach(function (a) {
+      var x = G[a.key], p = ZZZ.provider(q, a.provider), l = ZZZ.pickLimit(p);
+      x.limit = l;
+      x.g.classList.toggle('off', !p);
+      x.err.classList.toggle('zzz-hide', !(p && p.error));
+      if (!l) {
+        x.pct.textContent = '--'; x.mf.style.width = '0%'; x.lim.textContent = p ? (p.error ? '读取失败' : '暂无额度数据') : '未接入';
+        x.g.classList.remove('low'); x.slot.classList.remove('low'); x.chipT.textContent = p ? 'NO DATA' : 'OFFLINE'; x.chip.className = 'zzz-pill chip';
+        return;
+      }
+      var left = ZZZ.clamp(100 - l.percent, 0, 100), low = left < 20;
+      x.pct.textContent = Math.round(left);
+      x.mf.style.width = left + '%';
+      x.lim.textContent = (l.label || '') + (p.plan ? ' · ' + p.plan : '');
+      x.g.classList.toggle('low', low); x.slot.classList.toggle('low', low);
+      x.chip.className = 'zzz-pill chip ' + (low ? 'is-warn' : 'is-acid');
+      x.chipT.textContent = low ? 'LOW ENERGY' : 'READY';
+    });
+    tick();
+  }
+  function tick() {
+    var now = Date.now();
+    ZZZ.AGENTS.forEach(function (a) {
+      var x = G[a.key], l = x.limit;
+      if (!l || !l.resetsAt) { x.rv.textContent = '--'; x.tf.style.width = '0%'; return; }
+      var ms = l.resetsAt - now, win = (l.windowSec || 18000) * 1000;
+      x.rv.textContent = ms > 0 ? ZZZ.dur(ms) + ' 后重置' : '即将重置';
+      x.tf.style.width = ZZZ.clamp(ms / win * 100, 0, 100) + '%';
+    });
+  }
+  ZZZ.on('quotas', render);
+  setInterval(tick, 1000);
+</script>

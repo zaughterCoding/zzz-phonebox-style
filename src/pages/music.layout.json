@@ -1,0 +1,9 @@
+{
+  "key": "music",
+  "icon": "💿",
+  "idleSec": 0,
+  "appearance": { "gap": 0, "pagePadding": 0 },
+  "widgets": [
+    { "type": "html", "src": "music-deck.html", "x": 0, "y": 0, "w": 12, "h": 6, "options": { "transparent": true } }
+  ]
+}

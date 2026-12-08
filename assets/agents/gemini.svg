@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+<!-- original placeholder figure: replace with agents/<name>.png / .gif / .webm / .json (Lottie) -->
+<g stroke="#000" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M40 400c6-90 46-130 110-130s104 40 110 130z" fill="#26262c"/>
+  <path d="M95 400l18-110h74l18 110" fill="#4C8DFF"/>
+  <path d="M118 290l32 40 32-40" fill="#F2F2F4"/>
+  <rect x="126" y="236" width="48" height="50" rx="10" fill="#f3e2d3"/>
+  <ellipse cx="150" cy="170" rx="78" ry="82" fill="#f6e8da"/>
+  <path d="M70 175c-6-80 40-118 80-118s88 38 80 118c-10-30-28-52-52-60-20 26-58 34-96 20-6 10-10 24-12 40z" fill="#1d2a55"/>
+  <path d="M74 150c-14 40-12 90 8 120M226 150c14 40 12 90-8 120" fill="none" stroke="#1d2a55" stroke-width="16"/>
+  <ellipse cx="122" cy="182" rx="11" ry="15" fill="#111"/><ellipse cx="178" cy="182" rx="11" ry="15" fill="#111"/>
+  <path d="M138 222q12 9 24 0" fill="none"/>
+  <rect x="88" y="98" width="124" height="20" rx="10" fill="#D8FA00" transform="rotate(-8 150 108)"/>
+</g>
+<g transform="translate(150 372) skewX(-12)"><rect x="-70" y="-24" width="140" height="40" rx="6" fill="#000"/>
+<text x="0" y="6" text-anchor="middle" font-family="monospace" font-weight="800" font-size="24" fill="#D8FA00">GEMINI</text></g>
+</svg>

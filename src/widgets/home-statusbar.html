@@ -1,0 +1,62 @@
+<!--ZZZ:HEAD-->
+<style>
+  body { background: var(--zzz-bg); }
+  .bar { height: 100%; display: flex; align-items: center; gap: 2.2vw; padding: 0 1.6vw; border-bottom: var(--zzz-stroke) solid var(--zzz-acid); }
+  .logo { width: 13vh; height: 13vh; min-width: 34px; min-height: 34px; }
+  .brand { display: flex; flex-direction: column; line-height: 1; gap: 1.2vh; }
+  .brand .t { font-size: 30vh; font-family: var(--zzz-font-display); font-style: italic; }
+  .brand .t b { color: var(--zzz-acid); }
+  .brand .zzz-tag { font-size: 14vh; }
+  .op { font-size: 30vh; height: 52vh; }
+  .op span { font-size: 26vh; }
+  .grow { flex: 1; }
+  .caps { display: flex; gap: 1vw; min-width: 0; }
+  .cap { height: 52vh; font-size: 24vh; padding: 0 .8em; }
+  .cap .dot { width: .55em; height: .55em; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #000; }
+  .cap .zzz-num { font-size: 28vh; font-weight: 700; }
+  @media (max-width: 900px) { .op, .brand .zzz-tag { display: none; } }
+  @media (max-width: 640px) { .rec { display: none; } }
+  .cap.low { background: var(--zzz-warn); color: #000; }
+  .cap.low .zzz-num { color: #000; }
+  .rec { font-size: 22vh; }
+</style>
+<div class="bar zzz-crt">
+  <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+    <rect x="3" y="3" width="34" height="34" rx="9" fill="#D8FA00" stroke="#000" stroke-width="3"/>
+    <path d="M11 13h18l-12 14h12" fill="none" stroke="#000" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>
+  <div class="brand">
+    <div class="t">HDD<b>//</b>SYS</div>
+    <div class="zzz-tag" id="district">NEW ERIDU</div>
+  </div>
+  <div class="zzz-pill op"><span id="op">PROXY-01</span></div>
+  <div class="grow"></div>
+  <div class="caps" id="caps"></div>
+  <div class="zzz-tag rec zzz-rec">REC</div>
+</div>
+<script>
+  var H = ZZZ.cfg.home || {};
+  document.getElementById('district').textContent = H.district || 'NEW ERIDU';
+  document.getElementById('op').textContent = H.operator || 'PROXY-01';
+
+  var caps = document.getElementById('caps'), cells = {};
+  ZZZ.AGENTS.forEach(function (a) {
+    var c = ZZZ.el('div', 'zzz-pill cap'); c.style.setProperty('--c', a.color);
+    var inner = ZZZ.el('span'); inner.style.display = 'flex'; inner.style.alignItems = 'center'; inner.style.gap = '.45em';
+    inner.appendChild(ZZZ.el('i', 'dot'));
+    inner.appendChild(ZZZ.el('span', null, a.model));
+    var v = ZZZ.el('span', 'zzz-num', '--%'); inner.appendChild(v);
+    c.appendChild(inner); caps.appendChild(c);
+    cells[a.key] = { box: c, v: v };
+  });
+  caps.onclick = function () { ZZZ.goto(ZZZ.page('quotas')); };
+
+  ZZZ.on('quotas', function (q) {
+    ZZZ.AGENTS.forEach(function (a) {
+      var l = ZZZ.pickLimit(ZZZ.provider(q, a.provider)), cell = cells[a.key];
+      var left = l ? Math.round(100 - l.percent) : null;
+      cell.v.textContent = left == null ? '--%' : left + '%';
+      cell.box.classList.toggle('low', left != null && left < 20);
+    });
+  });
+</script>

@@ -1,0 +1,23 @@
+# secrets & local settings
+.env
+theme.config.json
+scripts/zzz_bridge/.state.json
+
+# build output
+dist/
+__pycache__/
+*.pyc
+
+# your own pictures, videos, animations and downloaded fonts stay local (copyright); placeholders (.svg) are tracked
+assets/**/*.png
+assets/**/*.jpg
+assets/**/*.jpeg
+assets/**/*.gif
+assets/**/*.webp
+assets/**/*.apng
+assets/**/*.webm
+assets/**/*.mp4
+assets/**/*.json
+assets/fonts/*.ttf
+assets/fonts/*.woff2
+assets/vendor/*.js

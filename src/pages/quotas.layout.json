@@ -1,0 +1,8 @@
+{
+  "key": "quotas",
+  "icon": "⚡",
+  "appearance": { "gap": 0, "pagePadding": 0 },
+  "widgets": [
+    { "type": "html", "src": "quotas-squad.html", "x": 0, "y": 0, "w": 12, "h": 6, "options": { "transparent": true } }
+  ]
+}

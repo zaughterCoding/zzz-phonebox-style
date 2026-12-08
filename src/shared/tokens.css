@@ -1,0 +1,43 @@
+/* ZZZ-style theme · design tokens
+ * Every colour, line, angle and font lives here. Each Custom HTML widget is its own sandboxed iframe, so build.py
+ * injects this file into every widget: change a token here, rebuild, re-import.
+ */
+:root {
+  /* palette */
+  --zzz-bg: #0B0B0D;            /* pure black canvas */
+  --zzz-card: #18181C;          /* charcoal card */
+  --zzz-card-2: #222226;        /* raised charcoal */
+  --zzz-line: #2E2E34;          /* hairline on dark */
+  --zzz-acid: #D8FA00;          /* signature acid yellow-green */
+  --zzz-acid-dim: #8FA600;
+  --zzz-warn: #FF4D00;          /* alert orange-red */
+  --zzz-amber: #FFB000;         /* banner gradient partner */
+  --zzz-text: #F2F2F4;
+  --zzz-text-2: #9A9AA2;        /* secondary text */
+  --zzz-text-3: #5C5C64;
+  --zzz-ink: #000;              /* outlines & hard shadows */
+
+  /* per-agent accent (badges, slot rims) */
+  --zzz-gemini: #4C8DFF;
+  --zzz-gpt: #10C9A0;
+  --zzz-claude: #FF8A3D;
+
+  /* geometry */
+  --zzz-stroke: 3px;
+  --zzz-stroke-thin: 2px;
+  --zzz-radius: 18px;
+  --zzz-radius-sm: 10px;
+  --zzz-skew: -12deg;
+  --zzz-unskew: 12deg;
+  --zzz-press: 0 4px 0 var(--zzz-ink);
+  --zzz-press-down: 0 2px 0 var(--zzz-ink);
+
+  /* type */
+  --zzz-font-display: "Russo One", "Chakra Petch", "Arial Black", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  --zzz-font-label: "Chakra Petch", "Russo One", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --zzz-font-cjk: "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --zzz-font-mono: "JetBrains Mono", "Roboto Mono", "Cascadia Mono", Consolas, monospace;
+
+  /* motion */
+  --zzz-ease: cubic-bezier(.2, .8, .2, 1);
+}

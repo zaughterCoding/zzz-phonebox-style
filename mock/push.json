@@ -1,0 +1,6 @@
+{
+  "_note": "Same shape as PhoneBox's pushed values: key -> { data, at, expiresAt }.",
+  "zzz-task-antigravity": { "data": { "value": "方案完成", "title": "antigravity", "level": "ok" }, "at": "-90s", "expiresAt": null },
+  "zzz-task-codex": { "data": { "value": "正在跑测试", "title": "codex", "step": 2, "total": 4 }, "at": "-30s", "expiresAt": null },
+  "zzz-task-claude": { "data": { "value": "等待审查", "title": "claude", "level": "waiting", "project": "zzz-theme" }, "at": "-60s", "expiresAt": null }
+}

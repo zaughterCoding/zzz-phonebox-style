@@ -1,0 +1,14 @@
+{
+  "_note": "Same shape as PhoneBox's /api/quotas. Times like \"+2.3h\" are made relative to now by the preview. percent = USED.",
+  "providers": [
+    { "id": "antigravity", "name": "Antigravity", "plan": "Pro", "updatedAt": "-2m", "error": null,
+      "limits": [ { "label": "5-hour session", "percent": 38, "resetsAt": "+2.3h", "windowSec": 18000 },
+                  { "label": "Weekly", "percent": 21, "resetsAt": "+4d", "windowSec": 604800 } ] },
+    { "id": "codex", "name": "Codex", "plan": "Pro", "updatedAt": "-5m", "error": null,
+      "limits": [ { "label": "5-hour session", "percent": 64, "resetsAt": "+4.1h", "windowSec": 18000 },
+                  { "label": "Weekly", "percent": 27, "resetsAt": "+5.5d", "windowSec": 604800 } ] },
+    { "id": "claude", "name": "Claude", "plan": "Max 5x", "updatedAt": "-1m", "error": null,
+      "limits": [ { "label": "5-hour session", "percent": 86, "resetsAt": "+42m", "windowSec": 18000 },
+                  { "label": "Weekly", "percent": 52, "resetsAt": "+3.2d", "windowSec": 604800 } ] }
+  ]
+}

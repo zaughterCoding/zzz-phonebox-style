@@ -1,0 +1,77 @@
+<!--ZZZ:HEAD-->
+<style>
+  body { padding: 0; }
+  .strip {
+    position: relative; height: 100%; padding: 2.4vh 5.2vw; display: flex; flex-direction: column; gap: 1.8vh;
+    background: #050506; border: var(--zzz-stroke) solid #000; border-radius: var(--zzz-radius);
+  }
+  /* sprocket holes on both edges */
+  .strip::before, .strip::after {
+    content: ""; position: absolute; top: 1.5vh; bottom: 1.5vh; width: 2.6vw;
+    background: repeating-linear-gradient(180deg, #2a2a30 0 2.4vh, transparent 2.4vh 4.6vh);
+    border-radius: 3px;
+  }
+  .strip::before { left: 1.1vw; } .strip::after { right: 1.1vw; }
+  .head { display: flex; align-items: center; justify-content: space-between; }
+  .head .zzz-pill { font-size: 5vh; padding: .15em .8em; }
+  .frame {
+    flex: 1; min-height: 0; position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto;
+    column-gap: 3vw; align-items: center; padding: 1.6vh 3vw;
+    background: var(--zzz-card); border: var(--zzz-stroke) solid #000; border-radius: var(--zzz-radius-sm);
+    box-shadow: inset 0 0 0 1px var(--zzz-line); cursor: pointer;
+  }
+  .frame:active { transform: translateY(2px); }
+  .badge {
+    grid-row: 1 / 4; width: 9vh; height: 9vh; min-width: 26px; min-height: 26px; border-radius: 8px; background: var(--c);
+    border: var(--zzz-stroke) solid #000; transform: skewX(var(--zzz-skew)); display: grid; place-items: center;
+    font-family: var(--zzz-font-display); font-style: italic; font-size: 3.6vh; color: #000;
+  }
+  .name { font-family: var(--zzz-font-display); font-style: italic; font-size: 4.2vh; }
+  .val { font-size: 7.4vh; font-weight: 800; color: var(--zzz-acid); line-height: 1; }
+  .val.low { color: var(--zzz-warn); }
+  .st { font-size: 3.4vh; color: var(--zzz-text-2); display: flex; align-items: center; gap: .5em; }
+  .st i { width: .7em; height: .7em; border-radius: 50%; background: var(--zzz-text-3); }
+  .st.busy i { background: var(--zzz-acid); animation: zzz-blink 1s steps(2) infinite; }
+  .st.waiting i { background: var(--zzz-warn); }
+</style>
+<div class="strip zzz-crt">
+  <div class="head">
+    <span class="zzz-pill is-acid"><span>SQUAD</span></span>
+    <span class="zzz-tag">CH-<b>03</b></span>
+  </div>
+  <div id="frames" style="display:contents"></div>
+</div>
+<script>
+  var frames = document.getElementById('frames'), rows = {};
+  ZZZ.AGENTS.forEach(function (a) {
+    var f = ZZZ.el('div', 'frame');
+    var b = ZZZ.el('div', 'badge'); b.style.setProperty('--c', a.color);
+    b.appendChild(ZZZ.el('span', null, a.short));
+    var name = ZZZ.el('div', 'name zzz-ellipsis', (ZZZ.cfg.agents && ZZZ.cfg.agents[a.key] && ZZZ.cfg.agents[a.key].label) || a.name);
+    var val = ZZZ.el('div', 'val zzz-num', '--%');
+    var st = ZZZ.el('div', 'st'); st.appendChild(ZZZ.el('i')); var stt = ZZZ.el('span', 'zzz-num', 'IDLE'); st.appendChild(stt);
+    f.appendChild(b); f.appendChild(name); f.appendChild(val); f.appendChild(st);
+    f.onclick = function () { ZZZ.goto(ZZZ.page('work')); };
+    frames.appendChild(f);
+    rows[a.key] = { val: val, st: st, stt: stt };
+  });
+  ZZZ.on('quotas', function (q) {
+    ZZZ.AGENTS.forEach(function (a) {
+      var l = ZZZ.pickLimit(ZZZ.provider(q, a.provider)), r = rows[a.key];
+      var left = l ? Math.round(100 - l.percent) : null;
+      r.val.textContent = left == null ? '--%' : left + '%';
+      r.val.classList.toggle('low', left != null && left < 20);
+    });
+  });
+  var STATUS = { busy: 'RUNNING', waiting: 'WAITING', shell: 'SHELL', idle: 'IDLE' };
+  ZZZ.on('work', function (w) {
+    var ss = (w && w.sessions) || [];
+    ZZZ.AGENTS.forEach(function (a) {
+      var mine = ss.filter(function (s) { return a.tools.indexOf(s.tool) >= 0; });
+      var st = mine.some(function (s) { return s.status === 'waiting'; }) ? 'waiting'
+        : mine.some(function (s) { return s.status === 'busy' || s.status === 'shell'; }) ? 'busy' : 'idle';
+      rows[a.key].st.className = 'st ' + st;
+      rows[a.key].stt.textContent = STATUS[st] + (mine.length > 1 ? ' ×' + mine.length : '');
+    });
+  });
+</script>

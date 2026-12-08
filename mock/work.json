@@ -1,0 +1,9 @@
+{
+  "_note": "Same shape as PhoneBox's /api/work (only the fields the theme reads).",
+  "sessions": [
+    { "id": "antigravity:1", "tool": "antigravity", "name": "phonebox", "project": "phonebox", "status": "busy", "since": "-4m", "startedAt": "-1h" },
+    { "id": "codex:1", "tool": "codex", "name": "api-gateway", "project": "api-gateway", "status": "busy", "since": "-11m", "startedAt": "-2h" },
+    { "id": "claude:1", "tool": "claude", "name": "zzz-theme", "project": "zzz-theme", "status": "waiting", "waitingFor": "approve a file edit", "since": "-2m", "startedAt": "-3h" },
+    { "id": "claude:2", "tool": "claude", "name": "docs", "project": "docs", "status": "idle", "since": "-40m", "startedAt": "-5h" }
+  ]
+}

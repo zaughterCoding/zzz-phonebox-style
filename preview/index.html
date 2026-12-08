@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZZZ theme · preview</title>
+<style>
+  body { margin: 0; background: #050506; color: #ddd; font: 14px system-ui, sans-serif; display: flex; flex-direction: column; height: 100vh; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: #111; border-bottom: 1px solid #222; }
+  header b { color: #D8FA00; margin-right: 8px; }
+  button, select { background: #222; color: #eee; border: 1px solid #333; border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #D8FA00; color: #000; }
+  .sep { width: 1px; height: 22px; background: #333; margin: 0 4px; }
+  main { flex: 1; display: grid; place-items: center; overflow: hidden; }
+  /* the phone: Redmi landscape, 20:9 */
+  #phone { position: relative; background: #0B0B0D; border: 10px solid #1a1a1d; border-radius: 34px; box-shadow: 0 0 0 2px #333, 0 20px 60px #000; overflow: hidden; }
+  .page { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(6, 1fr); }
+  .page[hidden] { display: grid; visibility: hidden; } /* keep size: like PhoneBox's pager, off-screen pages stay laid out */
+  .cell { position: relative; overflow: hidden; border-radius: 16px; }
+  .cell iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+  .native { background: #18181C; border: 3px solid #000; box-shadow: inset 0 0 0 1px #2E2E34; color: #F2F2F4; display: flex; flex-direction: column; justify-content: center; padding: 4% 6%; box-sizing: border-box; font-family: "Roboto Condensed", "Arial Narrow", sans-serif; }
+  .native .t { font-size: 15vmin; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+  .native .d { color: #D8FA00; font-size: 2.4vmin; letter-spacing: .1em; margin-top: 2vmin; }
+  .native .w { font-size: 6vmin; }
+  .native small { color: #9A9AA2; font-size: 1.8vmin; }
+  .badge { position: absolute; right: 8px; bottom: 6px; font: 10px monospace; color: #555; }
+  footer { padding: 6px 12px; font: 12px monospace; color: #666; background: #111; border-top: 1px solid #222; }
+</style>
+</head>
+<body>
+<header>
+  <b>ZZZ · PREVIEW</b>
+  <span id="tabs"></span>
+  <span class="sep"></span>
+  能量：<select id="qs"><option value="normal">正常</option><option value="low">低于 20%</option><option value="missing">Codex 未接入</option></select>
+  委托：<select id="ws"><option value="mixed">混合（文件）</option><option value="running">全部运行</option><option value="error">有错误</option><option value="idle">空闲</option></select>
+  <button id="step">Codex 步骤 +1</button>
+</header>
+<main><div id="phone"></div></main>
+<footer id="foot">loading dist/zzz-pages.json …</footer>
+<script>
+  // A stand-in for PhoneBox: same 12×6 grid, same sandbox, same window.phonebox message protocol.
+  var PRELUDE = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<style>html,body{margin:0;height:100%;background:transparent;color:#eef2f6;overflow:hidden}</style>' +
+    '<script>addEventListener("error",function(e){parent.postMessage({phonebox:"error",msg:String(e.message)+" @"+e.lineno},"*")});' +
+    'addEventListener("unhandledrejection",function(e){parent.postMessage({phonebox:"error",msg:"promise: "+(e.reason&&e.reason.message||e.reason)},"*")});' +
+    '(function(){var subs={},data={};window.phonebox={data:data,' +
+    'on:function(k,f){(subs[k]=subs[k]||[]).push(f);if(data[k]!==undefined)try{f(data[k])}catch(e){console.error(e)}},' +
+    'run:function(id,v){parent.postMessage({phonebox:"run",id:id,value:v},"*")},' +
+    'goto:function(p){parent.postMessage({phonebox:"goto",page:p},"*")}};' +
+    'addEventListener("message",function(e){var m=e.data;if(!m||m.phonebox!=="data")return;data[m.kind]=m.value;' +
+    '(subs[m.kind]||[]).forEach(function(f){try{f(m.value)}catch(err){console.error(err)}})})})();<\/script>';
+
+  var phone = document.getElementById('phone'), pages = [], frames = [], D = {}, raw = {}, codexStep = 2;
+  function fit() {
+    var W = innerWidth - 40, H = innerHeight - 110, w = Math.min(W, H * 20 / 9);
+    phone.style.width = w + 'px'; phone.style.height = w * 9 / 20 + 'px';
+  }
+  addEventListener('resize', fit); fit();
+
+  // "+2.3h" / "-90s" → absolute ms
+  function rel(v) {
+    var m = typeof v === 'string' && /^([+-]\d+(?:\.\d+)?)([smhd])$/.exec(v);
+    return m ? Date.now() + parseFloat(m[1]) * { s: 1e3, m: 60e3, h: 3600e3, d: 86400e3 }[m[2]] : v;
+  }
+  function fix(o) {
+    if (Array.isArray(o)) return o.map(fix);
+    if (o && typeof o === 'object') { var r = {}; for (var k in o) if (k !== '_note') r[k] = /At$|^since$|^at$/.test(k) ? rel(o[k]) : fix(o[k]); return r; }
+    return o;
+  }
+  function send(kind) { frames.forEach(function (f) { try { f.contentWindow.postMessage({ phonebox: 'data', kind: kind, value: D[kind] }, '*'); } catch (e) {} }); }
+
+  function scenario() {
+    var q = fix(raw.quotas), w = fix(raw.work), p = fix(raw.push), qs = document.getElementById('qs').value, ws = document.getElementById('ws').value;
+    if (qs === 'low') q.providers.forEach(function (x) { x.limits[0].percent = { antigravity: 83, codex: 91, claude: 97 }[x.id]; });
+    if (qs === 'missing') q.providers = q.providers.filter(function (x) { return x.id !== 'codex'; });
+    if (ws === 'running') { w.sessions.forEach(function (s) { s.status = 'busy'; }); delete p['zzz-task-claude']; p['zzz-task-antigravity'].data = { value: '编写方案', step: 3, total: 5 }; }
+    if (ws === 'error') p['zzz-task-codex'].data = { value: '构建失败：2 个测试未通过', level: 'error', step: 3, total: 4 };
+    if (ws === 'idle') { w.sessions.forEach(function (s) { s.status = 'idle'; }); p = {}; }
+    if (p['zzz-task-codex'] && ws !== 'error') p['zzz-task-codex'].data.step = codexStep;
+    D.quotas = q; D.work = w; D.push = p;
+    ['quotas', 'work', 'push'].forEach(send);
+  }
+  ['qs', 'ws'].forEach(function (id) { document.getElementById(id).onchange = scenario; });
+  document.getElementById('step').onclick = function () { codexStep = codexStep % 4 + 1; scenario(); };
+
+  function show(i) {
+    if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
+    pages.forEach(function (p, k) { p.el.hidden = k !== i; p.btn.className = k === i ? 'on' : ''; });
+    document.getElementById('foot').textContent = 'page ' + (i + 1) + ': ' + pages[i].title + ' · goto() by title works like PhoneBox';
+  }
+  addEventListener('message', function (e) {
+    var m = e.data || {};
+    if (m.phonebox === 'goto') {
+      var ref = String(m.page).toLowerCase(), i = /^\d+$/.test(ref) ? +ref - 1 : pages.findIndex(function (p) { return p.title.toLowerCase() === ref; });
+      if (i >= 0 && i < pages.length) show(i);
+    }
+    if (m.phonebox === 'run') console.log('run', m.id, m.value);
+    if (m.phonebox === 'error') { console.error('[widget]', m.msg); document.getElementById('foot').textContent = 'widget error: ' + m.msg; }
+  });
+
+  function nativeWidget(w) {
+    var d = document.createElement('div'); d.className = 'cell native';
+    if (w.type === 'clock') {
+      var t = document.createElement('div'); t.className = 't'; var dd = document.createElement('div'); dd.className = 'd';
+      var tick = function () { var n = new Date(); t.textContent = n.toTimeString().slice(0, 5); dd.textContent = n.toDateString().toUpperCase(); };
+      tick(); setInterval(tick, 1000); d.append(t, dd);
+    } else if (w.type === 'weather') {
+      d.innerHTML = '<div class="w">☁ 18°</div><small>多云 · 湿度 62%（PhoneBox 原生天气组件占位）</small>';
+    } else d.textContent = w.type;
+    var b = document.createElement('span'); b.className = 'badge'; b.textContent = 'native: ' + w.type; d.append(b);
+    return d;
+  }
+
+  Promise.all(['/dist/zzz-pages.json', '/mock/quotas.json', '/mock/work.json', '/mock/push.json'].map(function (u) {
+    return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+  })).then(function (res) {
+    raw = { quotas: res[1], work: res[2], push: res[3] };
+    res[0].pages.forEach(function (p, i) {
+      var el = document.createElement('div'); el.className = 'page'; el.hidden = true;
+      var gap = (p.appearance && p.appearance.gap != null) ? p.appearance.gap : 8, pad = (p.appearance && p.appearance.pagePadding != null) ? p.appearance.pagePadding : 8;
+      el.style.gap = gap + 'px'; el.style.padding = pad + 'px';
+      p.widgets.forEach(function (w) {
+        var cell;
+        if (w.type === 'html') {
+          cell = document.createElement('div'); cell.className = 'cell';
+          var f = document.createElement('iframe');
+          // ?debug: same-origin frames (inspectable, screenshot-friendly). Without it: the same opaque sandbox as PhoneBox.
+          f.setAttribute('sandbox', /[?&]debug/.test(location.search) ? 'allow-scripts allow-same-origin' : 'allow-scripts');
+          f.srcdoc = PRELUDE + w.options.html;
+          f.addEventListener('load', function () { ['quotas', 'work', 'push'].forEach(function (k) { if (D[k]) f.contentWindow.postMessage({ phonebox: 'data', kind: k, value: D[k] }, '*'); }); });
+          frames.push(f); cell.append(f);
+        } else cell = nativeWidget(w);
+        cell.style.gridColumn = (w.x + 1) + ' / span ' + w.w; cell.style.gridRow = (w.y + 1) + ' / span ' + w.h;
+        el.append(cell);
+      });
+      phone.append(el);
+      var btn = document.createElement('button'); btn.textContent = (p.icon || '') + ' ' + p.title; btn.onclick = function () { show(i); };
+      document.getElementById('tabs').append(btn, ' ');
+      pages.push({ el: el, btn: btn, title: p.title });
+    });
+    scenario(); show(Math.max(0, Math.min(pages.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1)));
+  }).catch(function (e) { document.getElementById('foot').textContent = '加载失败：' + e.message + '（先运行 python scripts/build.py）'; });
+</script>
+</body>
+</html>

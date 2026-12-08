@@ -1,0 +1,35 @@
+{
+  "bridge": "http://127.0.0.1:37280",
+  "pages": {
+    "home": "ZZZ Home",
+    "quotas": "ZZZ Quotas",
+    "music": "ZZZ Music",
+    "work": "ZZZ Work"
+  },
+  "quotaWindow": "shortest",
+  "agents": {
+    "gemini": { "label": "Antigravity", "sub": "GEMINI", "avatar": ["agents/gemini.png", "agents/gemini.svg"] },
+    "gpt": { "label": "Codex", "sub": "GPT", "avatar": ["agents/gpt.png", "agents/gpt.svg"] },
+    "claude": { "label": "Claude Code", "sub": "CLAUDE", "avatar": ["agents/claude.png", "agents/claude.svg"] }
+  },
+  "home": {
+    "operator": "PROXY-01",
+    "district": "NEW ERIDU // SIXTH STREET",
+    "posters": [
+      ["home/poster-1.jpg", "home/poster-1.svg"],
+      ["home/poster-2.jpg", "home/poster-2.svg"]
+    ],
+    "posterSeconds": 15
+  },
+  "music": {
+    "shopBg": ["music/shop-bg.jpg", "music/shop-bg.svg"],
+    "tabs": { "night": "夜鹿歌单", "fav": "喜爱歌单" }
+  },
+  "work": {
+    "pushPrefix": "zzz-task-",
+    "staleMinutes": 30,
+    "questTitle": "AI 小队 · 联合委托",
+    "questArea": "本地工作站 · 推荐等级 Lv.60"
+  },
+  "inlineAssets": []
+}

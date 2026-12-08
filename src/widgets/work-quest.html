@@ -1,0 +1,202 @@
+<!--ZZZ:HEAD-->
+<style>
+  body { background: rgba(0,0,0,.0); }
+  .wrap { height: 100%; padding: 3vh 4vw; display: grid; place-items: center; background: var(--zzz-bg); }
+  .card {
+    width: 100%; height: 100%; display: grid; grid-template-rows: auto auto auto 1fr; gap: 2vh;
+    padding: 2.4vh 2.4vw 3vh; background: #121215; border: var(--zzz-stroke) solid #000; border-radius: 28px;
+    box-shadow: inset 0 0 0 2px #26262c, 0 8px 0 #000; position: relative; overflow: hidden;
+  }
+  /* header strip like the quest window */
+  .top { display: flex; align-items: center; gap: 1.2vw; }
+  .q { display: inline-flex; align-items: center; gap: .6vw; }
+  .q .zzz-pill { font-size: 3.6vh; height: 6.4vh; }
+  .q .zzz-pill.is-warn { color: #000; }
+  .q .en { font: italic 800 2.4vh var(--zzz-font-display); color: var(--zzz-warn); letter-spacing: .1em; }
+  .top .grow { flex: 1; }
+  .top .zzz-tag { font-size: 2.3vh; }
+  .close { width: 7vh; height: 7vh; display: grid; place-items: center; background: var(--zzz-warn); color: #000; font: 900 3.6vh var(--zzz-font-display); }
+
+  .titleRow { display: flex; align-items: baseline; gap: 1.6vw; padding: 0 .6vw; }
+  .titleRow .t { font-size: 6.6vh; }
+  .titleRow .a { font-size: 2.8vh; color: var(--zzz-text-2); }
+  .titleRow .lv { margin-left: auto; font-size: 2.8vh; color: var(--zzz-text-2); }
+
+  /* status banner */
+  .banner {
+    position: relative; display: flex; align-items: center; gap: 1.4vw; height: 9vh; padding: 0 2vw;
+    border: var(--zzz-stroke) solid #000; border-radius: 10px; transform: skewX(var(--zzz-skew)); overflow: hidden;
+    background: linear-gradient(90deg, #2a2a30, #1d1d22); color: var(--zzz-text-2);
+    transition: background .4s, color .4s;
+  }
+  .banner > * { transform: skewX(var(--zzz-unskew)); }
+  .banner::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, rgba(0,0,0,.12) 0 8px, transparent 8px 18px); pointer-events: none; }
+  .banner .ic { width: 5.4vh; height: 5.4vh; border-radius: 50%; display: grid; place-items: center; background: #000; color: var(--zzz-text-2); font: 900 3.4vh var(--zzz-font-display); }
+  .banner .msg { font-size: 3.6vh; font-weight: 900; font-family: var(--zzz-font-cjk); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .banner .st { font: 800 3.4vh var(--zzz-font-mono); letter-spacing: .12em; }
+  .banner.running { background: linear-gradient(90deg, var(--zzz-acid), #FFD400 55%, var(--zzz-amber)); color: #000; }
+  .banner.running .ic { color: var(--zzz-acid); }
+  .banner.running::before { content: ""; position: absolute; top: 0; bottom: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: sweep 2.4s linear infinite; }
+  .banner.error { background: linear-gradient(90deg, var(--zzz-warn), #c81e00); color: #000; }
+  .banner.error .ic { color: var(--zzz-warn); }
+  .banner.waiting { background: linear-gradient(90deg, #FFB000, var(--zzz-warn)); color: #000; }
+  @keyframes sweep { from { left: -30%; } to { left: 100%; } }
+
+  /* agent rows */
+  .rows { display: grid; grid-template-rows: repeat(3, 1fr); gap: 1.6vh; min-height: 0; }
+  .row {
+    display: grid; grid-template-columns: 12vh 1fr 24vw; align-items: center; gap: 1.6vw; padding: 0 1.6vw; min-height: 0;
+    background: var(--zzz-card-2); border: var(--zzz-stroke-thin) solid #000; border-radius: 16px; box-shadow: inset 0 0 0 1px #2e2e34;
+  }
+  .badge {
+    width: 10vh; height: 10vh; border-radius: 14px; background: var(--c); border: var(--zzz-stroke) solid #000; box-shadow: 0 4px 0 #000;
+    display: grid; place-items: center; font: italic 900 4vh var(--zzz-font-display); color: #000; position: relative;
+  }
+  .badge::after { content: ""; position: absolute; right: -.8vh; bottom: -.8vh; width: 2.6vh; height: 2.6vh; border-radius: 50%; border: 2px solid #000; background: var(--dot, #5C5C64); }
+  .mid { min-width: 0; display: flex; flex-direction: column; gap: .8vh; }
+  .mid .who { display: flex; align-items: baseline; gap: 1vw; }
+  .mid .who b { font-family: var(--zzz-font-display); font-style: italic; font-size: 3.6vh; }
+  .mid .who small { font: 2.3vh var(--zzz-font-mono); color: var(--zzz-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mid .stage { font-size: 3.8vh; font-family: var(--zzz-font-cjk); font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .right { display: flex; flex-direction: column; align-items: flex-end; gap: 1vh; }
+  .right .pct { font-size: 5vh; font-weight: 800; color: var(--zzz-acid); line-height: 1; }
+  .right .zzz-track { width: 100%; height: 2.4vh; }
+  .right .meta { font-size: 2.6vh; color: var(--zzz-text-2); }
+  .right .chip { font-size: 2.6vh; padding: .15em .9em; }
+  .row.busy { --dot: var(--zzz-acid); }
+  .row.waiting { --dot: var(--zzz-amber); }
+  .row.error { --dot: var(--zzz-warn); box-shadow: inset 0 0 0 2px var(--zzz-warn); }
+  .row.error .pct { color: var(--zzz-warn); }
+  .row.error .zzz-track .fill { background: var(--zzz-warn); }
+  .row.done { --dot: var(--zzz-gpt); }
+  .row.idle { opacity: .72; }
+</style>
+<div class="wrap zzz-crt">
+  <div class="card">
+    <div class="top">
+      <div class="q"><span class="zzz-pill is-warn"><span>主线委托</span></span><span class="en">QUEST</span></div>
+      <div class="grow"></div>
+      <span class="zzz-tag" id="clock">HDD-SYS // --:--</span>
+      <button class="zzz-key close" id="home" aria-label="返回主页">↩</button>
+    </div>
+    <div class="titleRow">
+      <div class="t zzz-cjk" id="qt">AI 小队 · 联合委托</div>
+      <div class="a" id="qa">本地工作站</div>
+      <div class="lv zzz-num" id="qcount">0 / 3 ACTIVE</div>
+    </div>
+    <div class="banner" id="banner"><span class="ic">!</span><span class="msg" id="bmsg">等待委托</span><span class="st" id="bst">IDLE</span></div>
+    <div class="rows" id="rows"></div>
+  </div>
+</div>
+<script>
+  var W = ZZZ.cfg.work || {}, PREFIX = W.pushPrefix || 'zzz-task-', STALE = (W.staleMinutes || 30) * 60e3;
+  var $ = function (id) { return document.getElementById(id); };
+  if (W.questTitle) $('qt').textContent = W.questTitle;
+  if (W.questArea) $('qa').textContent = W.questArea;
+  $('home').onclick = function () { ZZZ.goto(ZZZ.page('home')); };
+
+  var rows = $('rows'), R = {};
+  ZZZ.AGENTS.forEach(function (a) {
+    var label = (ZZZ.cfg.agents && ZZZ.cfg.agents[a.key] && ZZZ.cfg.agents[a.key].label) || a.name;
+    var row = ZZZ.el('div', 'row idle');
+    var badge = ZZZ.el('div', 'badge', a.short); badge.style.setProperty('--c', a.color);
+    var mid = ZZZ.el('div', 'mid'), who = ZZZ.el('div', 'who');
+    who.appendChild(ZZZ.el('b', null, label)); var proj = ZZZ.el('small', null, ''); who.appendChild(proj);
+    var stage = ZZZ.el('div', 'stage', '待命中');
+    mid.appendChild(who); mid.appendChild(stage);
+    var right = ZZZ.el('div', 'right');
+    var pct = ZZZ.el('div', 'pct zzz-num', ''), track = ZZZ.el('div', 'zzz-track'), fill = ZZZ.el('div', 'fill'); track.appendChild(fill);
+    var meta = ZZZ.el('div', 'meta zzz-num', ''), chip = ZZZ.el('span', 'zzz-pill chip'), chipT = ZZZ.el('span', null, 'IDLE'); chip.appendChild(chipT);
+    right.appendChild(pct); right.appendChild(track); right.appendChild(meta); right.appendChild(chip);
+    row.appendChild(badge); row.appendChild(mid); row.appendChild(right);
+    rows.appendChild(row);
+    R[a.key] = { row: row, proj: proj, stage: stage, pct: pct, track: track, fill: fill, meta: meta, chip: chip, chipT: chipT, label: label, info: null };
+  });
+
+  var work = null, push = null;
+  var ST_CN = { busy: '执行中', waiting: '等待你处理', shell: '运行命令中', idle: '待命中' };
+
+  /** one agent's merged view: a fresh pushed stage wins over the session status */
+  function infoFor(a) {
+    var now = Date.now();
+    var ss = ((work && work.sessions) || []).filter(function (s) { return a.tools.indexOf(s.tool) >= 0; });
+    var rank = { waiting: 3, busy: 2, shell: 2, idle: 0 };
+    ss.sort(function (x, y) { return (rank[y.status] || 1) - (rank[x.status] || 1) || (y.since || 0) - (x.since || 0); });
+    var s = ss[0] || null;
+    var p = ZZZ.pushed(push, PREFIX + a.key) || ZZZ.pushed(push, PREFIX + a.provider);
+    if (p && p.at && now - p.at > STALE) p = null;
+    var info = { state: 'idle', stage: '待命中', project: '', since: null, step: null, total: null, sessions: ss.length };
+    if (s) {
+      info.project = s.project || s.name || '';
+      info.since = s.turnStartedAt || s.since || null;
+      info.state = s.status === 'waiting' ? 'waiting' : (s.status === 'busy' || s.status === 'shell') ? 'busy' : 'idle';
+      info.stage = s.status === 'waiting' && s.waitingFor ? '等待：' + s.waitingFor : ST_CN[s.status] || s.status;
+      if (s.outcome === 'failed') info.state = 'error';
+    }
+    if (p) {
+      var lvl = String(p.level || '').toLowerCase(), v = String(p.value == null ? '' : p.value);
+      info.stage = v || info.stage;
+      if (p.project || p.sub) info.project = p.project || p.sub;
+      info.step = isFinite(p.step) ? Number(p.step) : null;
+      info.total = isFinite(p.total) ? Number(p.total) : null;
+      if (info.total == null && isFinite(p.progress)) { var pr = Number(p.progress); info.step = pr <= 1 ? pr * 100 : pr; info.total = 100; info.isPct = true; }
+      if (lvl === 'error' || /fail|error|失败|报错/i.test(v)) info.state = 'error';
+      else if (lvl === 'waiting' || lvl === 'warn' || /等待|审查|review/i.test(v)) info.state = 'waiting';
+      else if (lvl === 'ok' || lvl === 'done' || /完成|done|passed/i.test(v)) info.state = info.state === 'busy' ? 'busy' : 'done';
+      else info.state = 'busy';
+      if (p.startedAt) info.since = p.startedAt;
+      else if (!info.since) info.since = p.at;
+    }
+    return info;
+  }
+
+  var CHIP = { busy: ['RUNNING', 'is-acid'], waiting: ['WAITING', 'is-warn'], error: ['ERROR', 'is-warn'], done: ['DONE', 'is-acid'], idle: ['IDLE', ''] };
+  function render() {
+    var any = { busy: 0, waiting: 0, error: 0, done: 0 }, lines = [], first = {};
+    ZZZ.AGENTS.forEach(function (a) {
+      var x = R[a.key], i = infoFor(a); x.info = i;
+      x.row.className = 'row ' + i.state;
+      x.proj.textContent = i.project ? '· ' + i.project + (i.sessions > 1 ? '  ×' + i.sessions : '') : '';
+      x.stage.textContent = i.stage;
+      var hasSteps = i.total != null && i.total > 0 && i.step != null;
+      x.track.classList.toggle('zzz-hide', !hasSteps);
+      x.pct.classList.toggle('zzz-hide', !hasSteps);
+      if (hasSteps) {
+        var f = ZZZ.clamp(i.step / i.total, 0, 1);
+        x.pct.textContent = Math.round(f * 100) + '%';
+        x.fill.style.width = f * 100 + '%';
+      }
+      x.chip.className = 'zzz-pill chip ' + CHIP[i.state][1];
+      x.chipT.textContent = CHIP[i.state][0];
+      if (any[i.state] != null) any[i.state]++;
+      var line = x.label + ' · ' + i.stage + (hasSteps && !i.isPct ? ' ' + i.step + '/' + i.total : '');
+      if (i.state !== 'idle') lines.push(line);
+      if (!first[i.state]) first[i.state] = line;
+    });
+    tick();
+    var b = $('banner'), st;
+    if (any.error) st = ['error', 'ERROR', '委托异常 · ' + first.error];
+    else if (any.waiting) st = ['waiting', 'ACTION', '需要你介入 · ' + first.waiting];
+    else if (any.busy) st = ['running', 'RUNNING', lines.join('　｜　')];
+    else st = ['idle', 'IDLE', any.done ? '阶段已完成，等待新委托' : '暂无进行中的委托'];
+    b.className = 'banner ' + st[0];
+    $('bst').textContent = st[1];
+    $('bmsg').textContent = st[2];
+    $('qcount').textContent = (any.busy + any.waiting + any.error) + ' / 3 ACTIVE';
+  }
+  function tick() {
+    var now = Date.now(), d = new Date();
+    $('clock').innerHTML = 'HDD-SYS // <b>' + ZZZ.pad(d.getHours()) + ':' + ZZZ.pad(d.getMinutes()) + '</b>';
+    ZZZ.AGENTS.forEach(function (a) {
+      var x = R[a.key], i = x.info; if (!i) return;
+      var hasSteps = i.total != null && i.total > 0 && i.step != null;
+      var el = i.since ? '已耗时 ' + ZZZ.dur(now - i.since) : '';
+      x.meta.textContent = hasSteps && !i.isPct ? '步骤 ' + i.step + '/' + i.total + (el ? '  ' + el : '') : el;
+    });
+  }
+  ZZZ.on('work', function (w) { work = w; render(); });
+  ZZZ.on('push', function (p) { push = p; render(); });
+  setInterval(tick, 1000);
+  setInterval(render, 30000); // drop stale pushes even when nothing new arrives
+  render();
+</script>
