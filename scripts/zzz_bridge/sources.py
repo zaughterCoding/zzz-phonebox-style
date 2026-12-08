@@ -7,6 +7,8 @@ import io
 import json
 import math
 import struct
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import wave
@@ -22,21 +24,90 @@ class NcmSource:
 
     def __init__(self, base, cookie='', level='exhigh'):
         self.base, self.cookie, self.level = base, cookie, level
+        self._v1_missing = False
 
-    def _get(self, path, **params):
-        params = {k: v for k, v in params.items() if v not in (None, '')}
-        url = self.base + path + ('?' + urllib.parse.urlencode(params) if params else '')
-        req = urllib.request.Request(url, headers={'User-Agent': 'zzz-bridge/1.0'})
-        if self.cookie:
-            req.add_header('Cookie', self.cookie)
+    def _request(self, path, params=None, cookie=None, post=False, fresh=False):
+        params = {k: v for k, v in (params or {}).items() if v not in (None, '') and k != 'cookie'}
+        cookie = self.cookie if cookie is None else cookie
+        # The sidecar caches by URL, so non-secret parameters must distinguish playlists/pages even on POST.
+        query = dict(params)
+        if fresh:
+            query['timestamp'] = time.time_ns() // 1_000_000
+        headers = {'User-Agent': 'zzz-bridge/1.0'}
+        body = None
+        if cookie or post:
+            if cookie:
+                params['cookie'] = cookie
+                headers['Cookie'] = cookie
+            headers['Content-Type'] = 'application/x-www-form-urlencoded'
+            body = urllib.parse.urlencode(params).encode('utf-8')
+        url = self.base + path + ('?' + urllib.parse.urlencode(query) if query else '')
         try:
-            with urllib.request.urlopen(req, timeout=12) as r:
+            req = urllib.request.Request(url, data=body, headers=headers)
+            try:
+                response = urllib.request.urlopen(req, timeout=12)
+            except urllib.error.HTTPError as exc:
+                # Some compatible sidecars use QR states as HTTP status codes as well.
+                if path != '/login/qr/check' or exc.code not in (800, 801, 802, 803):
+                    exc.close()
+                    raise
+                response = exc
+            with response as r:
                 data = json.loads(r.read().decode('utf-8'))
         except Exception as e:  # network, HTTP, JSON
             raise SourceError(f'{path}: {e.__class__.__name__}') from None
-        if isinstance(data, dict) and data.get('code') not in (None, 200):
-            raise SourceError(f'{path}: code {data.get("code")} {data.get("message") or data.get("msg") or ""}'.strip())
+        if not isinstance(data, dict):
+            raise SourceError(f'{path}: invalid response')
+        code = data.get('code')
+        allowed = (None, 200, 400, 800, 801, 802, 803) if path == '/login/qr/check' else (None, 200)
+        if path == '/login/status':
+            allowed += (301,)
+        if code not in allowed:
+            # Upstream messages can contain request data, including login cookies.
+            raise SourceError(f'{path}: upstream request failed')
         return data
+
+    def _get(self, path, **params):
+        return self._request(path, params)
+
+    def qr_start(self):
+        data = self._request('/login/qr/key', cookie='', fresh=True).get('data') or {}
+        key = data.get('unikey')
+        if not key:
+            raise SourceError('/login/qr/key: missing key')
+        qr = self._request('/login/qr/create', {'key': key, 'qrimg': 'true'}, cookie='', fresh=True).get('data') or {}
+        if not qr.get('qrurl') or not qr.get('qrimg'):
+            raise SourceError('/login/qr/create: missing QR image')
+        return {'unikey': key, 'qrurl': qr['qrurl'], 'qrimg': qr['qrimg']}
+
+    def qr_check(self, key):
+        data = self._request('/login/qr/check', {'key': key}, cookie='', fresh=True)
+        code = data.get('code')
+        messages = {
+            400: '网易云返回「登录环境异常」（常见于代理节点或非 App 扫码），请用手机网易云 App 扫码，或在下方直接粘贴浏览器 MUSIC_U 登录',
+            800: '二维码已过期',
+            801: '等待扫码',
+            802: '已扫码请在手机确认',
+            803: '登录成功',
+        }
+        return {'code': code, 'message': messages.get(code, '请刷新二维码'), 'cookie': data.get('cookie') or ''}
+
+    def login_status(self, cookie=None):
+        data = self._request('/login/status', cookie=cookie, fresh=True)
+        data = data.get('data') or data
+        profile, account = data.get('profile') or {}, data.get('account') or {}
+        uid = profile.get('userId') or account.get('id')
+        return {'loggedIn': bool(uid), 'uid': str(uid) if uid else '', 'nickname': profile.get('nickname') or '',
+                'avatarUrl': (profile.get('avatarUrl') or '').replace('http://', 'https://', 1),
+                'vipType': profile.get('vipType') or 0}
+
+    def user_playlists(self, uid, cookie=None):
+        lists = self._request('/user/playlist', {'uid': uid, 'limit': 100}, cookie=cookie, fresh=True).get('playlist') or []
+        liked = next((i for i, item in enumerate(lists) if item.get('specialType') == 5), 0)
+        return [{'id': str(item['id']), 'name': item.get('name') or '', 'trackCount': item.get('trackCount') or 0,
+                 'cover': (item.get('coverImgUrl') or '').replace('http://', 'https://', 1),
+                 'creatorUid': str((item.get('creator') or {}).get('userId') or ''), 'isLiked': i == liked}
+                for i, item in enumerate(lists)]
 
     def ping(self):
         try:
@@ -51,19 +122,19 @@ class NcmSource:
         ar = s.get('ar') or s.get('artists') or []
         cover = al.get('picUrl') or ''
         if cover:
-            cover = cover.replace('http://', 'https://', 1) + '?param=400y400'
+            cover = cover.replace('http://', 'https://', 1) + '?param=240y240'
         return {'id': str(s['id']), 'name': s.get('name') or '?', 'artist': ' / '.join(a.get('name') or '' for a in ar),
                 'album': al.get('name') or '', 'cover': cover, 'duration': round((s.get('dt') or s.get('duration') or 0) / 1000)}
 
     def playlist(self, pid):
         name = ''
         try:
-            name = (self._get('/playlist/detail', id=pid).get('playlist') or {}).get('name') or ''
+            name = (self._request('/playlist/detail', {'id': pid}, fresh=True).get('playlist') or {}).get('name') or ''
         except SourceError:
             pass
         tracks, offset = [], 0
         while True:
-            page = self._get('/playlist/track/all', id=pid, limit=500, offset=offset).get('songs') or []
+            page = self._request('/playlist/track/all', {'id': pid, 'limit': 500, 'offset': offset}, fresh=True).get('songs') or []
             tracks += [self._track(s) for s in page]
             if len(page) < 500 or offset > 5000:
                 break
@@ -74,14 +145,42 @@ class NcmSource:
 
     def liked_playlist_id(self, uid):
         """The user's first playlist is "我喜欢的音乐"."""
-        lists = self._get('/user/playlist', uid=uid, limit=1).get('playlist') or []
+        lists = self.user_playlists(uid)
         if not lists:
             raise SourceError('no playlists for this uid')
-        return str(lists[0]['id'])
+        return next((item['id'] for item in lists if item['isLiked']), lists[0]['id'])
 
     def stream_url(self, tid):
-        data = self._get('/song/url/v1', id=tid, level=self.level).get('data') or []
-        return (data[0].get('url') if data else None) or None
+        br_map = {'standard': 128000, 'higher': 192000, 'exhigh': 320000, 'lossless': 999000}
+        levels = [self.level] + (['standard'] if self.level != 'standard' else [])
+        last_err = None
+        if not self._v1_missing:
+            for level in levels:
+                try:
+                    data = self._request('/song/url/v1', {'id': tid, 'level': level}, fresh=True).get('data') or []
+                except SourceError as e:
+                    last_err = e
+                    self._v1_missing = True
+                    break
+                item = data[0] if data else {}
+                url = item.get('url')
+                if url and not item.get('freeTrialInfo'):
+                    return url.replace('http://', 'https://', 1)
+            if not self._v1_missing:
+                return None
+        for level in levels:
+            try:
+                data = self._request('/song/url', {'id': tid, 'br': br_map.get(level, 320000)}, fresh=True).get('data') or []
+            except SourceError as e:
+                last_err = e
+                continue
+            item = data[0] if data else {}
+            url = item.get('url')
+            if url and not item.get('freeTrialInfo'):
+                return url.replace('http://', 'https://', 1)
+        if last_err and not self._v1_missing:
+            raise last_err
+        return None
 
 
 # ------------------------------------------------------------------------------------------------ mock

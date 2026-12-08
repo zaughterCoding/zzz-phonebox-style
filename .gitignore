@@ -1,5 +1,8 @@
 # secrets & local settings
 .env
+.env-*.tmp
+scripts/ncm-api/node_modules/
+.claude/
 theme.config.json
 scripts/zzz_bridge/.state.json
 

@@ -39,7 +39,7 @@
   .pt { overflow: hidden; border-radius: calc(var(--u) * 4); cursor: pointer;
     background: linear-gradient(100deg, #26262B 10%, #5A5A61 60%, #8C8C93); box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(255,255,255,.08); }
   .pt .art { position: absolute; top: 0; bottom: 0; left: -24%; right: -24%; transform: skewX(var(--sk)); }
-  .pt .art .zzz-media, .pt .art svg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+  .pt .art .zzz-media, .pt .art svg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 54%; }
   .pt.lead { cursor: default; }
   .pt.lead::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,5,6,.55), transparent 45%); pointer-events: none; }
   .pt.off .art { filter: grayscale(1) brightness(.45); }
@@ -96,7 +96,7 @@
     box-shadow: .9vh .9vh 0 #000, inset 0 0 0 2px #2B2B32; transition: transform .12s var(--zzz-ease), box-shadow .3s; }
   .card:active { transform: skewX(var(--zzz-skew)) translateY(.6vh); }
   .card .art { position: absolute; top: 0; bottom: 0; left: -22%; right: -22%; transform: skewX(var(--zzz-unskew)); }
-  .card .art .zzz-media, .card .art svg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; mix-blend-mode: lighten; }
+  .card .art .zzz-media, .card .art svg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
   .card .lvl { position: absolute; left: 1.5vw; bottom: 10.2vh; z-index: 2; display: flex; align-items: center; gap: .6vw; }
   .orb { flex: none; width: 5.8vh; height: 5.8vh; border-radius: 50%; display: grid; place-items: center; border: .4vh solid #000;
     background: radial-gradient(circle at 35% 30%, #FFC08A, #FF6A00 58%, #B83A00); box-shadow: 0 0 1.6vh rgba(255,106,0,.6); }
@@ -280,7 +280,7 @@
   var A = ZZZ.AGENTS.map(function (a, idx) {
     var ac = ZZZ.agentCfg(a), nick = ac.label.replace(/\s+Code$/i, '');
     var hudArt = ZZZ.el('div', 'art');
-    ZZZ.media(hudArt, ac.avatar, hudFigure(a));
+    ZZZ.media(hudArt, ac.hudAvatar || ac.avatar, hudFigure(a));
 
     var card = ZZZ.el('div', 'card');
     card.style.setProperty('--c', a.color); card.style.setProperty('--aura', HEX[a.key] + '66');
@@ -304,8 +304,8 @@
     row.appendChild(ZZZ.el('span', 'n', nick)); row.appendChild(rowV);
     $('tbl').appendChild(row);
 
-    return { a: a, nick: nick, art: hudArt, card: card, tagB: tagB, chip: chip, chipT: chipT, wkT: wkT, wkF: wkF, row: row, rowV: rowV,
-             lim: null, h: null, e: null, p: null };
+    return { a: a, ac: ac, nick: nick, art: hudArt, cardArt: art, card: card, tagB: tagB, chip: chip, chipT: chipT, wkT: wkT, wkF: wkF, row: row, rowV: rowV,
+             lim: null, h: null, e: null, p: null, working: false, wstate: 'idle' };
   });
 
   // ---- Eous (bangboo) showcase in the sidebar
@@ -357,7 +357,26 @@
 
   // ------------------------------------------------------------------ data
   function left(l) { return l ? ZZZ.clamp(100 - (Number(l.percent) || 0), 0, 100) : null; }
-  var seen = false;
+  function paintChip(x) {
+    if (x.wstate === 'error') { x.chipT.textContent = 'ERROR'; x.chip.className = 'zzz-pill is-warn'; }
+    else if (x.wstate === 'waiting') { x.chipT.textContent = 'WAITING'; x.chip.className = 'zzz-pill is-warn'; }
+    else if (x.wstate === 'busy') { x.chipT.textContent = 'WORKING'; x.chip.className = 'zzz-pill is-acid'; }
+    else if (!x.p) { x.chipT.textContent = 'OFFLINE'; x.chip.className = 'zzz-pill'; }
+    else if (x.h == null) { x.chipT.textContent = x.p.error ? 'ERROR' : 'NO DATA'; x.chip.className = 'zzz-pill' + (x.p.error ? ' is-warn' : ''); }
+    else { var low = x.h < LOW; x.chipT.textContent = low ? 'LOW' : 'READY'; x.chip.className = 'zzz-pill ' + (low ? 'is-warn' : 'is-acid'); }
+  }
+  var seen = false, workData = null, pushData = null;
+  function renderWork() {
+    A.forEach(function (x) {
+      var st = ZZZ.agentWorkState(x.a, workData, pushData);
+      x.wstate = st.state;
+      if (st.working !== x.working) {
+        x.working = st.working;
+        ZZZ.media(x.cardArt, st.working ? (x.ac.workAvatar || x.ac.avatar) : x.ac.avatar, cardFigure(x.a));
+      }
+      paintChip(x);
+    });
+  }
   function render(q) {
     var d = new Date();
     $('upd').textContent = ZZZ.pad(d.getHours()) + ':' + ZZZ.pad(d.getMinutes());
@@ -367,9 +386,7 @@
       x.lim = L; x.h = h; x.e = e; x.p = p;
       x.card.classList.toggle('off', !p); x.card.classList.toggle('low', low);
       x.wkF.style.width = (e || 0) + '%';
-      if (!p) { x.chipT.textContent = 'OFFLINE'; x.chip.className = 'zzz-pill'; }
-      else if (h == null) { x.chipT.textContent = p.error ? 'ERROR' : 'NO DATA'; x.chip.className = 'zzz-pill' + (p.error ? ' is-warn' : ''); }
-      else { x.chipT.textContent = low ? 'LOW' : 'READY'; x.chip.className = 'zzz-pill ' + (low ? 'is-warn' : 'is-acid'); }
+      paintChip(x);
     });
     paint(!seen); seen = true;
     tick();
@@ -404,5 +421,8 @@
   paint(true);
   tick();
   ZZZ.on('quotas', render);
+  ZZZ.on('work', function (w) { workData = w; renderWork(); });
+  ZZZ.on('push', function (p) { pushData = p; renderWork(); });
   setInterval(tick, 15000);
+  setInterval(renderWork, 30000);
 </script>

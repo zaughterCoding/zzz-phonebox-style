@@ -95,7 +95,7 @@ Custom HTML 组件运行在手机上，素材、字体和音乐都要从电脑�
 - **影画展台**：从辅助服务的 `GET /api/local-assets/mindscapes` 随机取一张影画，每 `home.mindscapeSeconds`（默认 60）秒交叉淡入轮换；
   点影画本身或底栏「换影画」可手动换。辅助服务不可用时回退到 `assets/home/poster-1.*`。
 - **顶部状态栏**：用户胶囊（`home.avatar` / `home.operator`），`Lv.` 数字和旁边的进度条显示**手机电量**
-  （`navigator.getBattery()`，或宿主推送的 `battery` / `state` 数据）；充电时变荧光绿并带 ⚡，≤20% 橙红闪烁。
+  （浏览器电池 API、宿主推送，或每 20 秒从辅助服务的 `/api/phone/battery` 读取 ADB 电量）。ADB 需要连接已授权调试的手机，可用 `ADB_PATH` 指定程序路径。充电时变荧光绿并带 ⚡，≤20% 橙红闪烁。
   右侧是三个 AI 的 5 小时剩余额度胶囊（点击跳 Quotas）。
 - **月度签到票根**（左上）：按当前月份取 `local-assets/check-in-tickets-v2/` 里的票根（`GET /api/local-assets/tickets`），
   日期写在左上黑色胶囊里，时间写在虚线下方的白纸区。没有素材时画一张同尺寸的占位票根。
@@ -110,6 +110,7 @@ Custom HTML 组件运行在手机上，素材、字体和音乐都要从电脑�
 ### 页面 2 · AI Quotas
 
 - 数据来自 `phonebox.on('quotas')`，按 provider id 匹配：`antigravity`、`codex`、`claude`。
+- PhoneBox 未提供有效的 Antigravity 额度时，组件每 60 秒从辅助服务的 `/api/quotas/antigravity` 获取数据。辅助服务使用已登录的 Antigravity CLI，可用 `AGY_PATH`（或 `AGY_BIN`）指定程序路径。PhoneBox 提供有效额度后优先使用其数据。
 - PhoneBox 里的 `percent` 是**已用量**，页面显示的是剩余量 `100 - percent`。
 - `quotaWindow` 决定显示哪一条额度：`shortest`（默认，窗口最短的那条，一般是 5 小时窗口）、`weekly`，或者 label 里包含的关键字。
 - 主轨：剩余额度，红线位于 20%，低于 20% 时整张卡片变成橙红警示态。
@@ -149,14 +150,18 @@ Custom HTML 组件运行在手机上，素材、字体和音乐都要从电脑�
 
 #### 接入网易云
 
-1. 在本机运行一个社区维护、兼容 NeteaseCloudMusicApi 接口的服务（需要支持 `/playlist/track/all`、`/song/url/v1`、`/user/playlist`、`/playlist/detail`），
-   默认地址 `http://127.0.0.1:3000`。它是 Node.js 项目，请装在 E 盘的项目目录里。
-2. 在 `.env` 填写：
-   - `NCM_NIGHT_PLAYLIST_ID`：夜鹿歌单 id（分享链接里 `playlist?id=` 后面的数字）
-   - `NCM_UID`：你的用户 id。它的第一个歌单（「我喜欢的音乐」）会作为喜爱歌单；也可以直接填 `NCM_FAV_PLAYLIST_ID`
-   - `NCM_COOKIE`（可选）：登录 Cookie，例如 `MUSIC_U=…`。VIP 歌曲和私密歌单需要。**这是密钥，只能写在 `.env` 里**
-3. 运行 `python scripts/bridge.py`（不加 `--mock`）。终端会打印 `music: ncm, night N songs, fav M songs`。
-   如果接口连不上，会自动回退到 Mock 歌曲，并在音乐页左下角显示错误信息。
+1. 安装 Node.js 后，在仓库根目录执行一次 `cd scripts/ncm-api && npm install`，依赖保存在 E 盘项目内。
+   PowerShell 5 请分两行执行 `cd scripts/ncm-api` 和 `npm install`，完成后回到仓库根目录。
+2. 运行 `python scripts/bridge.py`（不加 `--mock`），打开 <http://127.0.0.1:37280/ncm/setup>，也可点击预览顶部的「🎵 网易云配置」。
+3. 用网易云 App 扫二维码确认登录，选择夜鹿和喜爱歌单，点击 **保存并立即重载歌单**，再点「打开音乐页」。
+   喜爱歌单默认使用「我喜欢的音乐」，也可粘贴任意歌单 ID / 完整分享链接；只配置一个歌单也能使用。
+
+桥接会自动启动 `scripts/ncm-api/server.mjs`（默认 `127.0.0.1:3000`），退出时关闭自己启动的进程。
+已有 API 服务会直接复用；`--no-ncm-spawn` 关闭自动启动，也可在 `.env` 用 `NCM_API_BASE` 指向自己的兼容服务。
+配置页会自动创建或更新被 git 忽略的 `.env`，扫码 Cookie 不会返回到浏览器。配置页及 `/ncm/api/*` **只允许本机访问**，即使桥接监听 `0.0.0.0` 也一样。
+`--env <路径>` 会将向导设置保存到指定文件；`--host` / `--port` / `--mock` / `--pc` 在重载后仍优先，环境变量也优先于文件。
+音质可选 standard / higher / exhigh / lossless；高音质无完整音源时会重试 standard，跳过 30 秒试听。
+API 不可用时仍会回退到 Mock 歌曲；修复服务后保存或重载即可重新连接。
 
 无法播放的歌曲（版权、地区、VIP 限制）会提示后自动跳过。
 

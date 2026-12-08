@@ -12,6 +12,7 @@
 
   // ------------------------------------------------------------------ data
   var pb = window.phonebox;
+  var bridgeQuotas = !!(pb && bridge);
   if (!pb) {
     var subs = {}, data = {};
     pb = {
@@ -80,8 +81,11 @@
    */
   function media(box, paths, fallback) {
     paths = [].concat(paths || []).filter(Boolean);
+    var gen = (box._zzzMediaGen = (box._zzzMediaGen || 0) + 1);
     var i = 0;
+    function stale() { return box._zzzMediaGen !== gen; }
     function next() {
+      if (stale()) return;
       if (i >= paths.length) { box.replaceChildren(); if (fallback) box.appendChild(fallback()); return; }
       var p = paths[i++], url = asset(p), ext = (p.split('?')[0].match(/\.(\w+)$/) || [])[1];
       ext = (ext || '').toLowerCase();
@@ -89,10 +93,11 @@
       if (ext === 'webm' || ext === 'mp4') {
         var v = el('video', 'zzz-media');
         v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', '');
-        v.onerror = next; v.onloadeddata = function () { box.replaceChildren(v); v.play().catch(function () {}); };
+        v.onerror = next; v.onloadeddata = function () { if (stale()) return; box.replaceChildren(v); v.play().catch(function () {}); };
         v.src = url;
       } else if (ext === 'json') {
         lottie(function (L) {
+          if (stale()) return;
           if (!L) return next();
           var holder = el('div', 'zzz-media');
           box.replaceChildren(holder);
@@ -102,7 +107,7 @@
       } else {
         var img = el('img', 'zzz-media');
         img.alt = ''; img.decoding = 'async';
-        img.onerror = next; img.onload = function () { box.replaceChildren(img); };
+        img.onerror = next; img.onload = function () { if (stale()) return; box.replaceChildren(img); };
         img.src = url;
       }
     }
@@ -133,11 +138,53 @@
   /** Re-run fn every `ms` while the widget exists (also once now). */
   function every(ms, fn) { fn(); return setInterval(fn, ms); }
 
+  var quotaListeners = [], hostQuotas, hostProviders = [], quotaValue, fallbackProvider;
+  var quotaTimer = null, quotaPending = false;
+  function usableAntigravity(p) {
+    return p && p.id === 'antigravity' && Array.isArray(p.limits) && p.limits.length > 0;
+  }
+  function publishQuotas() {
+    quotaValue = hostQuotas;
+    if (fallbackProvider) {
+      var providers = hostProviders.filter(function (p) {
+        return !p || p.id !== 'antigravity';
+      });
+      quotaValue = Object.assign({}, hostQuotas, { providers: providers.concat(fallbackProvider) });
+    }
+    quotaListeners.forEach(function (f) {
+      try { f(quotaValue); } catch (e) { console.error(e); }
+    });
+  }
+  function pollQuotas() {
+    if (quotaPending) return;
+    quotaPending = true;
+    window.ZZZ.api('/api/quotas/antigravity', { timeout: 23000 }).then(function (r) {
+      quotaPending = false;
+      if (quotaTimer !== null && r && r.ok && usableAntigravity(r.provider)) {
+        fallbackProvider = r.provider;
+        publishQuotas();
+      }
+    }, function () { quotaPending = false; });
+  }
+  function onHostQuotas(quotas) {
+    hostQuotas = quotas;
+    hostProviders = quotas && Array.isArray(quotas.providers) ? quotas.providers : [];
+    if (hostProviders.some(usableAntigravity)) {
+      clearInterval(quotaTimer);
+      quotaTimer = null;
+      fallbackProvider = null;
+    } else if (quotaTimer === null) {
+      quotaTimer = setInterval(pollQuotas, 60000);
+      pollQuotas();
+    }
+    if (quotas !== undefined || quotaValue !== undefined || fallbackProvider) publishQuotas();
+  }
+
   // ------------------------------------------------------------------ data helpers
   var AGENTS = [
-    { key: 'gemini', provider: 'antigravity', tools: ['antigravity', 'gemini'], name: 'Gemini', model: 'GEMINI', short: 'GM', color: 'var(--zzz-gemini)' },
-    { key: 'gpt', provider: 'codex', tools: ['codex'], name: 'GPT', model: 'GPT', short: 'GP', color: 'var(--zzz-gpt)' },
-    { key: 'claude', provider: 'claude', tools: ['claude'], name: 'Claude', model: 'CLAUDE', short: 'CL', color: 'var(--zzz-claude)' }
+    { key: 'gemini', provider: 'antigravity', tools: ['antigravity', 'antigravity-cli', 'gemini', 'gemini-cli'], name: 'Gemini', model: 'GEMINI', short: 'GM', color: 'var(--zzz-gemini)' },
+    { key: 'gpt', provider: 'codex', tools: ['codex', 'codex-cli', 'openai-codex', 'gpt'], name: 'GPT', model: 'GPT', short: 'GP', color: 'var(--zzz-gpt)' },
+    { key: 'claude', provider: 'claude', tools: ['claude', 'claude-code'], name: 'Claude', model: 'CLAUDE', short: 'CL', color: 'var(--zzz-claude)' }
   ];
 
   /** The limit to show for one provider: config quotaWindow 'shortest' (default) | 'weekly' | a label substring */
@@ -165,11 +212,14 @@
     if (!short && !weekly && ls.length) short = ls[0];
     return { short: short, weekly: weekly };
   }
-  /** label / sub / avatar list for one agent, config first, then built-in defaults */
+  /** label / sub / avatar lists (normal, hud, work) for one agent, config first, then built-in defaults */
   function agentCfg(a) {
     var ac = (C.agents && C.agents[a.key]) || {};
-    return { label: ac.label || a.name, sub: ac.sub || a.model,
-             avatar: ac.avatar || ['local-assets/agents/' + (a.key === 'gemini' ? 'naigimi' : a.key) + '.jpg', 'agents/' + a.key + '.png', 'agents/' + a.key + '.svg'] };
+    var k = a.key, local = 'local-assets/agents/' + (k === 'gemini' ? 'naigimi' : k) + '.jpg';
+    var normal = ac.avatar || ['agents/' + k + '-normal.jpeg', 'agents/' + k + '-normal.png', 'agents/' + k + '-work.jpeg', local, 'agents/' + k + '.png', 'agents/' + k + '.svg'];
+    var hud = ac.hudAvatar || ['agents/' + k + '-hud.jpeg', 'agents/' + k + '-hud.png'].concat(normal);
+    var work = ac.workAvatar || ['agents/' + k + '-work.jpeg', 'agents/' + k + '-work.png'].concat(normal);
+    return { label: ac.label || a.name, sub: ac.sub || a.model, avatar: normal, hudAvatar: hud, workAvatar: work };
   }
   function provider(quotas, id) {
     return ((quotas && quotas.providers) || []).filter(function (p) { return p.id === id; })[0] || null;
@@ -183,6 +233,63 @@
     var out = {}; for (var k in d) out[k] = d[k];
     out.at = x.at || out.at || 0;
     return out;
+  }
+
+  var WORK_CN = { busy: '执行中', running: '执行中', working: '执行中', active: '执行中', thinking: '思考中', waiting: '等待你处理', shell: '运行命令中', idle: '待命中' };
+  function normWorkStatus(raw) {
+    var s = String(raw || '').trim().toLowerCase();
+    if (s === 'waiting' || s === 'approval' || s === 'prompt') return 'waiting';
+    if (s === 'busy' || s === 'shell' || s === 'running' || s === 'working' || s === 'active' || s === 'thinking') return 'busy';
+    if (s === 'error' || s === 'failed') return 'error';
+    return 'idle';
+  }
+  /** Merged live work state for one agent: PhoneBox work.sessions + fresh pushed stage (zzz-task-<key|provider>). */
+  function agentWorkState(a, work, push, opts) {
+    opts = opts || {};
+    var wc = C.work || {};
+    var prefix = opts.prefix || wc.pushPrefix || 'zzz-task-';
+    var staleMs = opts.staleMs != null ? opts.staleMs : ((wc.staleMinutes || 30) * 60e3);
+    var now = Date.now();
+    var list = Array.isArray(work) ? work : ((work && work.sessions) || []);
+    var ss = list.filter(function (s) {
+      if (!s) return false;
+      var t = String(s.tool || s.provider || '').trim().toLowerCase();
+      return a.tools.indexOf(t) >= 0;
+    });
+    var rank = { error: 4, waiting: 3, busy: 2, idle: 0 };
+    ss.sort(function (x, y) {
+      var rx = x.outcome === 'failed' ? 4 : (rank[normWorkStatus(x.status)] || 0);
+      var ry = y.outcome === 'failed' ? 4 : (rank[normWorkStatus(y.status)] || 0);
+      return (ry - rx) || ((y.since || 0) - (x.since || 0));
+    });
+    var s = ss[0] || null;
+    var p = pushed(push, prefix + a.key) || pushed(push, prefix + a.provider);
+    if (p && p.at && now - p.at > staleMs) p = null;
+    var info = { state: 'idle', working: false, stage: '待命中', project: '', since: null, step: null, total: null, sessions: ss.length };
+    if (s) {
+      var rawSt = String(s.status || '').trim().toLowerCase();
+      info.project = s.project || s.name || '';
+      info.since = s.turnStartedAt || s.since || null;
+      info.state = normWorkStatus(rawSt);
+      info.stage = info.state === 'waiting' && s.waitingFor ? '等待：' + s.waitingFor : (WORK_CN[rawSt] || s.status || '待命中');
+      if (s.outcome === 'failed') info.state = 'error';
+    }
+    if (p) {
+      var lvl = String(p.level || '').toLowerCase(), v = String(p.value == null ? '' : p.value);
+      info.stage = v || info.stage;
+      if (p.project || p.sub) info.project = p.project || p.sub;
+      info.step = isFinite(p.step) ? Number(p.step) : null;
+      info.total = isFinite(p.total) ? Number(p.total) : null;
+      if (info.total == null && isFinite(p.progress)) { var pr = Number(p.progress); info.step = pr <= 1 ? pr * 100 : pr; info.total = 100; info.isPct = true; }
+      if (lvl === 'error' || /fail|error|失败|报错/i.test(v)) info.state = 'error';
+      else if (lvl === 'waiting' || lvl === 'warn' || /等待|审查|review/i.test(v)) info.state = 'waiting';
+      else if (lvl === 'ok' || lvl === 'done' || /完成|done|passed/i.test(v)) info.state = info.state === 'busy' ? 'busy' : 'done';
+      else info.state = 'busy';
+      if (p.startedAt) info.since = p.startedAt;
+      else if (!info.since) info.since = p.at;
+    }
+    info.working = info.state === 'busy' || info.state === 'waiting' || info.state === 'error';
+    return info;
   }
 
   // ------------------------------------------------------------------ mock (standalone file only)
@@ -217,9 +324,21 @@
   window.ZZZ = {
     cfg: C, pb: pb, el: el, pad: pad, dur: dur, cd: cd, clock: clock, clamp: clamp, agentCfg: agentCfg,
     asset: asset, media: media, api: api, every: every,
-    AGENTS: AGENTS, pickLimit: pickLimit, pickDualLimits: pickDualLimits, provider: provider, pushed: pushed, mock: mock,
-    on: function (k, f) { pb.on(k, f); },
-    data: function (k) { return pb.data && pb.data[k]; },
+    AGENTS: AGENTS, pickLimit: pickLimit, pickDualLimits: pickDualLimits, provider: provider, pushed: pushed, agentWorkState: agentWorkState, mock: mock,
+    on: function (k, f) {
+      if (!bridgeQuotas || k !== 'quotas') return pb.on(k, f);
+      quotaListeners.push(f);
+      if (quotaListeners.length === 1) {
+        pb.on(k, onHostQuotas);
+        if (quotaValue === undefined && quotaTimer === null) onHostQuotas(pb.data && pb.data[k]);
+      } else if (quotaValue !== undefined) {
+        f(quotaValue);
+      }
+    },
+    data: function (k) {
+      if (bridgeQuotas && k === 'quotas' && quotaListeners.length) return quotaValue;
+      return pb.data && pb.data[k];
+    },
     goto: function (ref) { pb.goto(ref); },
     page: function (key) { return (C.pages && C.pages[key]) || key; }
   };

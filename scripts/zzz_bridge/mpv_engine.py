@@ -21,6 +21,7 @@ class MpvEngine:
         self.state = {'position': 0.0, 'duration': 0.0, 'paused': True, 'idle': True}
         self.lock = threading.Lock()
         self._rid = 0
+        self.stopped = threading.Event()
         threading.Thread(target=self._watch, daemon=True).start()
 
     # ------------------------------------------------------------------ process & IPC
@@ -98,17 +99,22 @@ class MpvEngine:
             self._cmd(['stop'])
 
     def shutdown(self):
+        self.stopped.set()
         if self.proc and self.proc.poll() is None:
             try:
                 self._cmd(['quit'])
             except OSError:
                 self.proc.terminate()
+            try:
+                self.proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                self.proc.wait(timeout=3)
 
     # ------------------------------------------------------------------ watcher
     def _watch(self):
         was_playing = False
-        while True:
-            time.sleep(1)
+        while not self.stopped.wait(1):
             if not self.proc or self.proc.poll() is not None:
                 was_playing = False
                 continue
@@ -120,7 +126,7 @@ class MpvEngine:
             except (OSError, ValueError):
                 continue
             self.state = {'position': float(pos), 'duration': float(dur), 'paused': paused, 'idle': idle}
-            if was_playing and idle and self.loaded:
+            if was_playing and idle and self.loaded and not self.stopped.is_set():
                 ended = self.loaded
                 self.loaded = None
                 try:

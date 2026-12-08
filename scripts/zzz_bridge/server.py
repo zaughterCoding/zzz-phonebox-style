@@ -5,6 +5,8 @@
   GET  /local-assets/<path>         the private, git-ignored material library (never redistributed)
   GET  /api/local-assets/mindscapes {"files": ["local-assets/mindscapes/<file>", ...]}
   GET  /api/local-assets/tickets    {"months": {"1": "local-assets/check-in-tickets-v2/<file>", ...}}
+  GET  /api/phone/battery          Android phone battery reading via adb
+  GET  /api/quotas/antigravity     Antigravity quota provider via agy
   GET  /music/state                 queue snapshot
   POST /music/mode?m=night|fav      switch playlist tab
   POST /music/play?id=<track>       play a slot disc
@@ -19,17 +21,24 @@
 
 Every answer carries CORS headers: a Custom HTML widget runs in an opaque origin ("null").
 """
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import json
 import re
 import mimetypes
 import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from .env import ROOT
+from .env import ROOT, parse_playlist_id, parse_uid, update_env_file
+from .ncm_proc import NcmProcessManager
 from .playqueue import PlayQueue
 from .sources import MockSource, NcmSource, SourceError
+from .telemetry import AntigravityQuotaMonitor, PhoneBatteryMonitor
 
 mimetypes.add_type('image/apng', '.apng')
 mimetypes.add_type('image/webp', '.webp')
@@ -83,57 +92,221 @@ def log(msg):
     print(time.strftime('%H:%M:%S'), msg, flush=True)
 
 
+def is_loopback(address):
+    return address in ('127.0.0.1', '::1', '::ffff:127.0.0.1')
+
+
 class Music:
     def __init__(self, settings):
         self.s = settings
+        self.config_lock = threading.RLock()
+        self.stopped = threading.Event()
+        self.ncm_process = NcmProcessManager(settings.ncm_base, enabled=not settings.no_ncm_spawn and settings.source != 'mock')
         self.queue = PlayQueue(ROOT / 'scripts' / 'zzz_bridge' / '.state.json')
         self.source = MockSource()
         self.status = 'loading'
         self.error = None
         self.engine = None
+        self._engine_path = settings.mpv
+        self._media_lock = threading.Lock()
+        self._cover_urls = {}
+        self._cover_cache = OrderedDict()
+        self._cover_dir = ROOT / 'local-assets' / '.cover-cache'
+        self._cover_pool = ThreadPoolExecutor(max_workers=4)
+        self._stream_cache = {}
         if settings.engine == 'pc':
             from .mpv_engine import MpvEngine
             self.engine = MpvEngine(settings.mpv, self._ended_on_pc, log)
-        threading.Thread(target=self._load_loop, daemon=True).start()
+        self.loader = threading.Thread(target=self._load_loop, daemon=True)
+        self.loader.start()
 
     # ------------------------------------------------------------------ loading
     def _pick_source(self):
         s = self.s
         if s.source == 'mock':
             return MockSource()
+        self.ncm_process.ensure_running()
         ncm = NcmSource(s.ncm_base, s.ncm_cookie, s.ncm_level)
-        if s.source == 'ncm' or (s.night_id and ncm.ping()):
+        if s.source == 'ncm' or (s.source == 'auto' and (s.night_id or s.fav_id or s.uid) and ncm.ping()):
             return ncm
-        if s.source == 'auto' and s.night_id:
+        if s.source == 'auto' and (s.night_id or s.fav_id or s.uid):
             log(f'NeteaseCloudMusicApi not reachable at {s.ncm_base}: using mock songs')
         return MockSource()
 
     def load(self):
-        src = self._pick_source()
-        night_id = self.s.night_id if src.name == 'ncm' else 'mock-night'
-        try:
-            fav_id = (self.s.fav_id or (src.liked_playlist_id(self.s.uid) if self.s.uid else '')) if src.name == 'ncm' else 'mock-fav'
-            name, tracks = src.playlist(night_id)
-            self.queue.set_pool('night', name, tracks)
-            if fav_id:
-                fname, ftracks = src.playlist(fav_id)
-                self.queue.set_pool('fav', fname, ftracks)
-            self.source, self.status, self.error = src, 'ready', None
-            log(f'music: {src.name}, night {len(tracks)} songs, fav {self.queue.snapshot()["playlists"]["fav"]["count"]} songs')
-        except SourceError as e:
-            self.error = str(e)
-            log(f'music source failed: {e}')
-            if src.name == 'ncm' and not self.queue.pools['night']:
-                self.s.source = 'mock'
-                self.load()
-                self.error = f'NCM: {e} (showing mock songs)'
+        with self.config_lock:
+            if self.stopped.is_set():
+                return
+            self.status = 'loading'
+            src = self._pick_source()
+            errors = []
+            ids = {'night': self.s.night_id, 'fav': self.s.fav_id}
+            if src.name == 'ncm' and not ids['fav'] and self.s.uid:
+                try:
+                    ids['fav'] = src.liked_playlist_id(self.s.uid)
+                except SourceError as e:
+                    errors.append(str(e))
+            if src.name == 'mock':
+                ids = {'night': 'mock-night', 'fav': 'mock-fav'}
+                if self.s.source != 'mock' and (self.s.night_id or self.s.fav_id or self.s.uid):
+                    errors.append('NCM API unavailable (showing mock songs)')
+            pools = {}
+            for mode, pid in ids.items():
+                pools[mode] = (('夜鹿歌单' if mode == 'night' else '喜爱歌单') + ' · 未配置', [])
+                if pid:
+                    try:
+                        pools[mode] = src.playlist(pid)
+                    except SourceError as e:
+                        pools[mode] = (('夜鹿歌单' if mode == 'night' else '喜爱歌单') + ' · 加载失败', [])
+                        errors.append(str(e))
+            if src.name == 'ncm' and errors and not any(tracks for _, tracks in pools.values()):
+                src = MockSource()
+                pools = {mode: src.playlist('mock-' + mode) for mode in ('night', 'fav')}
+                errors.append('showing mock songs; reload to retry NCM')
+            if src.name == 'ncm':
+                cover_urls = {}
+                for mode, (name, tracks) in pools.items():
+                    rewritten = []
+                    for t in tracks:
+                        item = dict(t)
+                        if item.get('cover'):
+                            cover_urls[item['id']] = item['cover']
+                            item['cover'] = f'/music/cover/{item["id"]}'
+                        rewritten.append(item)
+                    pools[mode] = (name, rewritten)
+                with self._media_lock:
+                    self._cover_urls = cover_urls
+                    self._stream_cache.clear()
+            with self.queue.lock:
+                for mode, (name, tracks) in pools.items():
+                    self.queue.set_pool(mode, name, tracks)
+                if not self.queue.pools[self.queue.mode]:
+                    other = 'fav' if self.queue.mode == 'night' else 'night'
+                    if self.queue.pools[other]:
+                        self.queue.set_mode(other)
+                self.source, self.status, self.error = src, 'ready', '; '.join(errors) or None
+            if src.name == 'ncm':
+                self._prefetch_visible_covers()
+                self._prefetch_all_covers()
+            counts = self.queue.snapshot()['playlists']
+            log(f'music: {src.name}, night {counts["night"]["count"]} songs, fav {counts["fav"]["count"]} songs')
+
+    def reload_config(self):
+        with self.config_lock:
+            self.s.reload()
+            if self.ncm_process.url != self.s.ncm_base:
+                self.ncm_process.shutdown()
+                self.ncm_process = NcmProcessManager(self.s.ncm_base)
+            self.ncm_process.enabled = not self.s.no_ncm_spawn and self.s.source != 'mock'
+            if self.engine and (self.s.engine != 'pc' or self._engine_path != self.s.mpv):
+                self.engine.shutdown()
+                self.engine = None
+            if self.s.engine == 'pc' and not self.engine:
+                from .mpv_engine import MpvEngine
+                self.engine = MpvEngine(self.s.mpv, self._ended_on_pc, log)
+                self._engine_path = self.s.mpv
+            self.load()
+            if self.engine:
+                if self.queue.playing:
+                    self._play_current(resume=True)
+                else:
+                    self.engine.stop()
+            self.queue.save()
 
     def _load_loop(self):
-        while True:
-            self.load()
-            if self.engine and self.queue.playing:
-                self._play_current(resume=True)
-            time.sleep(1800 if self.status == 'ready' else 60)
+        while not self.stopped.is_set():
+            with self.config_lock:
+                if self.stopped.is_set():
+                    return
+                self.load()
+                if self.engine and self.queue.playing:
+                    self._play_current(resume=True)
+            self.stopped.wait(1800 if self.status == 'ready' and not self.error else 60)
+
+    def _cover_disk_path(self, url):
+        digest = hashlib.sha1(url.encode('utf-8')).hexdigest()[:20]
+        return self._cover_dir / f'{digest}.img'
+
+    def _prefetch_visible_covers(self):
+        snap = self.queue.snapshot()
+        tids = [t['id'] for t in ([snap.get('current')] + (snap.get('slots') or [])) if t and t.get('id')]
+        for tid in tids:
+            if not self.stopped.is_set():
+                self._cover_pool.submit(self.cover_bytes, tid)
+
+    def _prefetch_all_covers(self):
+        with self._media_lock:
+            seen, tids = set(), []
+            for tid, url in self._cover_urls.items():
+                if url and url not in seen:
+                    seen.add(url)
+                    tids.append(tid)
+        def worker():
+            for tid in tids:
+                if self.stopped.is_set():
+                    return
+                self.cover_bytes(tid)
+        self._cover_pool.submit(worker)
+
+    def cover_bytes(self, tid):
+        with self._media_lock:
+            cached = self._cover_cache.get(tid)
+            if cached:
+                self._cover_cache.move_to_end(tid)
+                return cached
+            url = self._cover_urls.get(tid)
+        if not url:
+            return None
+        disk = self._cover_disk_path(url)
+        if disk.is_file():
+            try:
+                data = disk.read_bytes()
+                if data:
+                    ctype = 'image/png' if data[:8] == b'\x89PNG\r\n\x1a\n' else 'image/webp' if data[:4] == b'RIFF' else 'image/jpeg'
+                    with self._media_lock:
+                        self._cover_cache[tid] = (data, ctype)
+                        self._cover_cache.move_to_end(tid)
+                        while len(self._cover_cache) > 200:
+                            self._cover_cache.popitem(last=False)
+                    return data, ctype
+            except OSError:
+                pass
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                data = r.read()
+                ctype = (r.headers.get('Content-Type') or 'image/jpeg').split(';')[0].strip()
+        except Exception:
+            return None
+        try:
+            self._cover_dir.mkdir(parents=True, exist_ok=True)
+            tmp = disk.with_suffix('.part')
+            tmp.write_bytes(data)
+            tmp.replace(disk)
+        except OSError:
+            pass
+        with self._media_lock:
+            self._cover_cache[tid] = (data, ctype)
+            self._cover_cache.move_to_end(tid)
+            while len(self._cover_cache) > 200:
+                self._cover_cache.popitem(last=False)
+        return data, ctype
+
+    def resolve_stream_url(self, tid, force=False):
+        now = time.monotonic()
+        if not force:
+            with self._media_lock:
+                hit = self._stream_cache.get(tid)
+                if hit and hit[1] > now:
+                    return hit[0]
+        target = self.source.stream_url(tid)
+        if target:
+            with self._media_lock:
+                self._stream_cache[tid] = (target, now + 300)
+                if len(self._stream_cache) > 200:
+                    oldest = min(self._stream_cache, key=lambda k: self._stream_cache[k][1])
+                    self._stream_cache.pop(oldest, None)
+        return target
 
     # ------------------------------------------------------------------ pc engine
     def _url(self, tid, base=''):
@@ -142,39 +315,61 @@ class Music:
         return self.source.stream_url(tid)
 
     def _play_current(self, resume=False):
-        cur = self.queue.current()
-        if not cur:
-            return
-        try:
-            url = self._url(cur['id'])
-        except SourceError as e:
-            url, self.error = None, str(e)
-        if not url:
-            log(f'cannot play {cur["id"]}: skipping')
+        with self.config_lock:
+            return self._play_current_locked(resume)
+
+    def _play_current_locked(self, resume=False):
+        # Bound retries when every song is unavailable, rather than recursing forever.
+        for _ in range(len(self.queue.pools[self.queue.mode])):
+            cur = self.queue.current()
+            if not cur or not self.engine:
+                return
+            try:
+                url = self._url(cur['id'])
+                if url:
+                    self.engine.load(cur['id'], url, self.queue.position if resume else 0)
+                    self.queue.report(playing=True)
+                    return
+            except SourceError as e:
+                self.error = str(e)
+            except (OSError, RuntimeError):
+                self.error = 'mpv could not start or accept playback; check MPV_PATH'
+                break
             self.queue.next()
-            return self._play_current()
-        self.engine.load(cur['id'], url, self.queue.position if resume else 0)
-        self.queue.report(playing=True)
+            resume = False
+        self.queue.report(playing=False)
+        if self.engine:
+            self.engine.stop()
 
     def _ended_on_pc(self, tid):
-        cur = self.queue.current()
-        if cur and cur['id'] == tid:
-            self.queue.next()
-            self._play_current()
-            self.queue.save()
+        with self.config_lock:
+            if self.stopped.is_set():
+                return
+            cur = self.queue.current()
+            if cur and cur['id'] == tid:
+                self.queue.next()
+                self._play_current()
+                self.queue.save()
 
     # ------------------------------------------------------------------ API
     def state(self):
-        snap = self.queue.snapshot()
-        if self.engine:
-            st = self.engine.state
+        with self.queue.lock:
+            snap = self.queue.snapshot()
+            snap.update(source=self.source.name, status=self.status, error=self.error)
+        engine = self.engine
+        if engine:
+            st = engine.state
             snap['position'] = round(st['position'], 1)
             snap['duration'] = round(st['duration'], 1)
             snap['playing'] = not st['paused'] and not st['idle']
-        snap.update(source=self.source.name, engine='pc' if self.engine else 'phone', status=self.status, error=self.error)
+        snap['engine'] = 'pc' if engine else 'phone'
         return snap
 
     def act(self, action, q):
+        with self.config_lock:
+            return self._act_locked(action, q)
+
+    def _act_locked(self, action, q):
         qu = self.queue
         changed = True
         if action == 'mode':
@@ -208,6 +403,8 @@ class Music:
             changed = False
         else:
             return None
+        if changed and self.source.name == 'ncm':
+            self._prefetch_visible_covers()
         if changed and self.engine and action in ('mode', 'play', 'next', 'prev'):
             self._play_current()
         qu.save()
@@ -216,12 +413,23 @@ class Music:
 
 class Handler(BaseHTTPRequestHandler):
     music: Music = None
+    phone_battery: PhoneBatteryMonitor
+    antigravity_quota: AntigravityQuotaMonitor
     server_version = 'zzz-bridge/1.0'
 
     def log_message(self, fmt, *args):  # quiet: only errors
         pass
 
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
+        # Guard before method dispatch, including unsupported verbs on setup endpoints.
+        return self._ncm_guard() if self._is_ncm_path(path) else True
+
     def _cors(self):
+        if getattr(self, '_ncm_request', False):
+            return
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', '*')
@@ -233,6 +441,9 @@ class Handler(BaseHTTPRequestHandler):
         elif isinstance(body, str):
             body = body.encode('utf-8')
         extra = dict(extra or {})
+        if getattr(self, '_ncm_request', False):
+            extra.update({'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+                          'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY'})
         # byte ranges: <audio>/<video> can only seek when the server answers them
         rng = self.headers.get('Range', '') if code == 200 else ''
         m = re.match(r'bytes=(\d*)-(\d*)$', rng.strip())
@@ -278,6 +489,15 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.unquote(url.path)
         parts = path.strip('/').split('/', 1)
         m = self.music
+        if self._is_ncm_path(path):
+            if path.rstrip('/') == '/ncm/setup':
+                return self._send(200, (ROOT / 'scripts' / 'zzz_bridge' / 'ncm_setup.html').read_bytes(),
+                                  'text/html; charset=utf-8')
+            return self._ncm_api(path, dict(urllib.parse.parse_qsl(url.query)))
+        if path == '/api/phone/battery':
+            return self._send(200, self.phone_battery.get(), extra={'Cache-Control': 'no-store'})
+        if path == '/api/quotas/antigravity':
+            return self._send(200, self.antigravity_quota.get(), extra={'Cache-Control': 'no-store'})
         if path in ('/', '/healthz'):
             return self._send(200, {'ok': True, 'music': {'source': m.source.name, 'engine': 'pc' if m.engine else 'phone',
                                                           'status': m.status, 'error': m.error}})
@@ -290,6 +510,12 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith('/music/mock-cover/'):
             tid = path.rsplit('/', 1)[1].removesuffix('.svg')
             return self._send(200, MockSource.cover_svg(tid), 'image/svg+xml', {'Cache-Control': 'max-age=86400'})
+        if path.startswith('/music/cover/'):
+            tid = path.rsplit('/', 1)[1]
+            hit = m.cover_bytes(tid)
+            if not hit:
+                return self._send(404, {'error': 'cover not found'})
+            return self._send(200, hit[0], hit[1], {'Cache-Control': 'max-age=86400'})
         if path.startswith('/music/stream/'):
             return self._stream(path.rsplit('/', 1)[1])
         if parts[0] in STATIC and len(parts) == 2:
@@ -300,29 +526,212 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         url = urllib.parse.urlsplit(self.path)
+        path = urllib.parse.unquote(url.path)
         q = dict(urllib.parse.parse_qsl(url.query))
+        if self._is_ncm_path(path):
+            return self._ncm_api(path, q)
         if url.path.startswith('/music/'):
             res = self.music.act(url.path[len('/music/'):], q)
             if res is not None:
                 return self._send(200, res)
         self._send(404, {'error': 'not found'})
 
+    @staticmethod
+    def _is_ncm_path(path):
+        return path.rstrip('/') == '/ncm/setup' or path == '/ncm/api' or path.startswith('/ncm/api/')
+
+    def _ncm_guard(self):
+        self._ncm_request = True
+        if not is_loopback(self.client_address[0]):
+            self._send(403, {'error': 'Forbidden: local access only'})
+            return False
+        # Keep the local account/configuration API inaccessible to other websites and DNS rebinding.
+        host = self.headers.get('Host', '')
+        try:
+            hostname = urllib.parse.urlsplit('http://' + host).hostname
+            origin = self.headers.get('Origin')
+            allowed_origin = not origin or origin == 'http://' + host
+            if hostname not in ('localhost', '127.0.0.1', '::1', '::ffff:127.0.0.1') or not allowed_origin or self.headers.get('Sec-Fetch-Site') == 'cross-site':
+                raise ValueError
+        except ValueError:
+            self._send(403, {'error': 'Forbidden: open setup using the local bridge address'})
+            return False
+        return True
+
+    def _ncm_status(self):
+        m, s = self.music, self.music.s
+        ncm = m.ncm_process.status()
+        account = {'loggedIn': False, 'uid': '', 'nickname': '', 'avatarUrl': '', 'vipType': 0}
+        if ncm['running']:
+            try:
+                account = NcmSource(s.ncm_base, s.ncm_cookie, s.ncm_level).login_status()
+            except SourceError:
+                account['error'] = 'Could not verify login; retry or scan a new QR code.'
+        account['hasCookie'] = bool(s.ncm_cookie)
+        snap = m.state()
+        return {'ncm': ncm, 'account': account,
+                'config': {'source': s.source, 'engine': s.engine, 'level': s.ncm_level,
+                           'nightId': s.night_id, 'favId': s.fav_id, 'uid': s.uid, 'mpvPath': s.mpv},
+                'music': {key: snap[key] for key in ('source', 'status', 'error', 'playlists')}}
+
+    def _save_ncm_config(self):
+        if self.headers.get_content_type() != 'application/json':
+            raise ValueError('Use application/json')
+        length = int(self.headers.get('Content-Length', '0'))
+        if not 0 < length <= 65536:
+            raise ValueError('Invalid body size')
+        body = json.loads(self.rfile.read(length))
+        fields = {'nightId': 'NCM_NIGHT_PLAYLIST_ID', 'favId': 'NCM_FAV_PLAYLIST_ID', 'uid': 'NCM_UID',
+                  'level': 'NCM_LEVEL', 'engine': 'MUSIC_ENGINE', 'source': 'MUSIC_SOURCE', 'mpvPath': 'MPV_PATH'}
+        if not isinstance(body, dict) or set(body) - fields.keys():
+            raise ValueError('Unknown configuration field')
+        choices = {'level': ('standard', 'higher', 'exhigh', 'lossless'),
+                   'engine': ('phone', 'pc'), 'source': ('auto', 'ncm', 'mock')}
+        updates = {}
+        for key, value in body.items():
+            if not isinstance(value, str) or any(c in value for c in '\r\n\0') or len(value) > 4096:
+                raise ValueError('Invalid configuration value')
+            value = value.strip()
+            if key in choices and value not in choices[key]:
+                raise ValueError('Invalid playback option')
+            if key in ('nightId', 'favId', 'uid'):
+                parsed = parse_uid(value) if key == 'uid' else parse_playlist_id(value)
+                if value and not parsed:
+                    raise ValueError('Invalid NetEase ID or share URL')
+                value = parsed
+            if key == 'mpvPath' and not value:
+                value = 'mpv'
+            updates[fields[key]] = value
+        update_env_file(self.music.s.env_path, updates)
+        self.music.reload_config()
+
+    def _ncm_api(self, path, query):
+        m = self.music
+        try:
+            with m.config_lock:
+                if path == '/ncm/api/save' and self.command == 'POST':
+                    self._save_ncm_config()
+                    return self._send(200, self._ncm_status())
+                if path == '/ncm/api/logout' and self.command == 'POST':
+                    update_env_file(m.s.env_path, {'NCM_COOKIE': ''})
+                    m.reload_config()
+                    return self._send(200, self._ncm_status())
+                if path == '/ncm/api/cookie' and self.command == 'POST':
+                    if self.headers.get_content_type() != 'application/json':
+                        raise ValueError('Use application/json')
+                    length = int(self.headers.get('Content-Length', '0'))
+                    if not 0 < length <= 65536:
+                        raise ValueError('Invalid body size')
+                    body = json.loads(self.rfile.read(length))
+                    raw = body.get('cookie') if isinstance(body, dict) else None
+                    if not isinstance(raw, str) or any(c in raw for c in '\r\n\0'):
+                        raise ValueError('Invalid cookie')
+                    cookie = raw.strip()
+                    if not cookie:
+                        raise ValueError('Empty cookie')
+                    if '=' not in cookie:
+                        cookie = 'MUSIC_U=' + cookie
+                    m.ncm_process.ensure_running()
+                    src = NcmSource(m.s.ncm_base, cookie, m.s.ncm_level)
+                    account = src.login_status(cookie)
+                    if not account['loggedIn']:
+                        return self._send(400, {'error': 'Cookie 无效或已过期，请确认已复制完整的 MUSIC_U 值'})
+                    updates = {'NCM_COOKIE': cookie}
+                    if account['uid']:
+                        updates['NCM_UID'] = parse_uid(account['uid'])
+                    update_env_file(m.s.env_path, updates)
+                    m.reload_config()
+                    return self._send(200, self._ncm_status())
+                routes = {('/ncm/api/status', 'GET'), ('/ncm/api/qr/start', 'POST'),
+                          ('/ncm/api/qr/check', 'GET'), ('/ncm/api/playlists', 'GET')}
+                if (path, self.command) not in routes and not (path == '/ncm/api/status' and self.command == 'HEAD'):
+                    return self._send(404, {'error': 'not found'})
+                m.ncm_process.ensure_running()
+                src = NcmSource(m.s.ncm_base, m.s.ncm_cookie, m.s.ncm_level)
+                if path == '/ncm/api/status':
+                    return self._send(200, self._ncm_status())
+                if path == '/ncm/api/qr/start':
+                    return self._send(200, src.qr_start())
+                if path == '/ncm/api/qr/check':
+                    key = query.get('key', '')
+                    if not re.fullmatch(r'[A-Za-z0-9_-]{1,512}', key):
+                        raise ValueError('Invalid QR key')
+                    result = src.qr_check(key)
+                    response = {'code': result['code'], 'message': result['message']}
+                    if result['code'] == 803 and result['cookie']:
+                        cookie = result['cookie']
+                        try:
+                            account = src.login_status(cookie)
+                        except SourceError:
+                            account = {'loggedIn': False, 'uid': '', 'nickname': '', 'avatarUrl': '', 'vipType': 0}
+                        updates = {'NCM_COOKIE': cookie}
+                        if account['uid']:
+                            updates['NCM_UID'] = parse_uid(account['uid'])
+                        update_env_file(m.s.env_path, updates)
+                        m.reload_config()
+                        response['account'] = dict(account, hasCookie=True)
+                    return self._send(200, response)
+                if path == '/ncm/api/playlists':
+                    uid = parse_uid(query.get('uid', m.s.uid))
+                    if not uid:
+                        uid = src.login_status()['uid']
+                    if not uid:
+                        raise ValueError('Log in or enter a NetEase UID first')
+                    return self._send(200, {'playlists': src.user_playlists(uid)})
+        except SourceError:
+            return self._send(502, {'error': 'NCM API request failed; check service status and login.'})
+        except (ValueError, TypeError):
+            return self._send(400, {'error': 'Invalid request: check IDs, options and JSON body.'})
+        except OSError:
+            return self._send(500, {'error': 'Could not save configuration; check file permissions.'})
+
     def _stream(self, tid):
         src = self.music.source
         if src.name == 'mock':
             return self._send(200, src.wav(tid), 'audio/wav', {'Cache-Control': 'max-age=3600'})
-        try:
-            target = src.stream_url(tid)
-        except SourceError as e:
-            return self._send(502, {'error': str(e)})
-        if not target:
-            return self._send(404, {'error': 'not playable (VIP, region or removed)'})
-        self.send_response(302)
-        self._cors()
-        self.send_header('Location', target)
-        self.send_header('Cache-Control', 'no-store')
-        self.send_header('Content-Length', '0')
-        self.end_headers()
+        rng = self.headers.get('Range', '').strip()
+        upstream = None
+        for attempt in range(2):
+            try:
+                target = self.music.resolve_stream_url(tid, force=(attempt > 0))
+            except SourceError as e:
+                return self._send(502, {'error': str(e)})
+            if not target:
+                return self._send(404, {'error': 'not playable (VIP, region or removed)'})
+            hdrs = {'User-Agent': 'Mozilla/5.0'}
+            if rng:
+                hdrs['Range'] = rng
+            try:
+                upstream = urllib.request.urlopen(urllib.request.Request(target, headers=hdrs), timeout=15)
+                break
+            except urllib.error.HTTPError as e:
+                e.close()
+                if e.code in (403, 404, 410) and attempt == 0:
+                    continue
+                return self._send(502, {'error': f'upstream audio HTTP {e.code}'})
+            except Exception as e:
+                return self._send(502, {'error': f'upstream audio {e.__class__.__name__}'})
+        with upstream as r:
+            ctype = (r.headers.get('Content-Type') or 'audio/mpeg').split(';')[0].strip()
+            self.send_response(r.status)
+            self._cors()
+            self.send_header('Content-Type', ctype)
+            self.send_header('Accept-Ranges', 'bytes')
+            self.send_header('Cache-Control', 'no-store')
+            for h in ('Content-Length', 'Content-Range'):
+                val = r.headers.get(h)
+                if val:
+                    self.send_header(h, val)
+            self.end_headers()
+            if self.command != 'HEAD':
+                try:
+                    while True:
+                        chunk = r.read(65536)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                    pass
 
     def _static(self, base, rel):
         base = base.resolve()
@@ -337,16 +746,25 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(settings):
+    Handler.phone_battery = PhoneBatteryMonitor(settings)
+    Handler.antigravity_quota = AntigravityQuotaMonitor(settings)
     Handler.music = Music(settings)
-    httpd = ThreadingHTTPServer((settings.host, settings.port), Handler)
-    httpd.daemon_threads = True
-    log(f'zzz-bridge on http://{settings.host}:{settings.port}  ({settings.describe()})')
-    log(f'preview: http://127.0.0.1:{settings.port}/preview/')
+    httpd = None
     try:
+        httpd = ThreadingHTTPServer((settings.host, settings.port), Handler)
+        httpd.daemon_threads = True
+        log(f'zzz-bridge on http://{settings.host}:{settings.port}  ({settings.describe()})')
+        log(f'preview: http://127.0.0.1:{settings.port}/preview/')
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        Handler.music.queue.save()
-        if Handler.music.engine:
-            Handler.music.engine.shutdown()
+        m = Handler.music
+        m.stopped.set()
+        with m.config_lock:
+            m.queue.save()
+            if m.engine:
+                m.engine.shutdown()
+            m.ncm_process.shutdown()
+        if httpd:
+            httpd.server_close()

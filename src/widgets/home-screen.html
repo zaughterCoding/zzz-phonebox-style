@@ -258,7 +258,7 @@
   $('menu').onclick = function () { ZZZ.goto(ZZZ.page('work')); };
 
   // ------------------------------------------------------------------ battery = Lv.
-  // Sources: the Web Battery Status API (Android WebView / Chrome) and anything the host pushes as `battery` / `state`.
+  // Sources: the Web Battery Status API, host updates, and the bridge's adb reading.
   var bat = { pct: null, chg: false };
   function renderBat() {
     var p = bat.pct, ok = p != null && isFinite(p);
@@ -285,7 +285,8 @@
     if (typeof src === 'object' && src) {
       var lv = num(src.level), pc = num(src.percent != null ? src.percent : src.battery != null ? src.battery : src.value);
       pct = pc != null ? pc : lv != null ? (lv <= 1 ? lv * 100 : lv) : null;
-      chg = src.charging != null ? src.charging : src.isCharging != null ? src.isCharging : src.status ? /charg/i.test(src.status) && !/dis|not/i.test(src.status) : null;
+      chg = src.charging != null ? src.charging : src.isCharging != null ? src.isCharging :
+        src.plugged != null ? src.plugged : src.status ? /charg/i.test(src.status) && !/dis|not/i.test(src.status) : null;
     } else {
       var n2 = num(src); pct = n2 == null ? null : (n2 <= 1 && n2 % 1 ? n2 * 100 : n2);
     }
@@ -301,6 +302,12 @@
   } catch (e) {}
   ZZZ.on('battery', function (b) { fromHost(b, false); });
   ZZZ.on('state', function (s) { fromHost(s, true); });
+  function pollBattery() {
+    ZZZ.api('/api/phone/battery').then(function (r) {
+      if (r && r.ok && r.level != null) setBat(r.level, r.charging != null ? r.charging : r.plugged);
+    }, function () {});
+  }
+  ZZZ.every(20000, pollBattery);
 
   // ------------------------------------------------------------------ mindscape stage
   var layers = [].slice.call(document.querySelectorAll('.stage img.ms'));

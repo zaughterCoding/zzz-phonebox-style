@@ -22,12 +22,18 @@ def main():
     ap.add_argument('--port', type=int)
     ap.add_argument('--mock', action='store_true', help='use the built-in mock songs')
     ap.add_argument('--pc', action='store_true', help='play on this computer through mpv')
+    ap.add_argument('--no-ncm-spawn', action='store_true', help='connect to an existing NCM API only')
     a = ap.parse_args()
     s = load_env(a.env)
     if a.host: s.host = a.host
     if a.port: s.port = a.port
-    if a.mock: s.source = 'mock'
-    if a.pc: s.engine = 'pc'
+    if a.mock:
+        s.source = 'mock'
+        s.cli_overrides['source'] = 'mock'
+    if a.pc:
+        s.engine = 'pc'
+        s.cli_overrides['engine'] = 'pc'
+    s.no_ncm_spawn = a.no_ncm_spawn
     serve(s)
 
 

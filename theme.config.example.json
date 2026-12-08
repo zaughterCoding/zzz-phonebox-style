@@ -8,9 +8,27 @@
   },
   "quotaWindow": "shortest",
   "agents": {
-    "gemini": { "label": "Gemini", "sub": "GEMINI", "avatar": ["local-assets/agents/naigimi.jpg", "agents/gemini.png", "agents/gemini.svg"] },
-    "gpt": { "label": "GPT", "sub": "GPT", "avatar": ["local-assets/agents/gpt.jpg", "agents/gpt.png", "agents/gpt.svg"] },
-    "claude": { "label": "Claude", "sub": "CLAUDE", "avatar": ["local-assets/agents/claude.jpg", "agents/claude.png", "agents/claude.svg"] }
+    "gemini": {
+      "label": "Gemini",
+      "sub": "GEMINI",
+      "hudAvatar": ["agents/gemini-hud.jpeg", "agents/gemini-hud.png", "local-assets/agents/naigimi.jpg", "agents/gemini.svg"],
+      "avatar": ["agents/gemini-normal.jpeg", "agents/gemini-normal.png", "local-assets/agents/naigimi.jpg", "agents/gemini.svg"],
+      "workAvatar": ["agents/gemini-work.jpeg", "agents/gemini-work.png", "agents/gemini-normal.jpeg", "local-assets/agents/naigimi.jpg", "agents/gemini.svg"]
+    },
+    "gpt": {
+      "label": "GPT",
+      "sub": "GPT",
+      "hudAvatar": ["agents/gpt-hud.jpeg", "agents/gpt-hud.png", "local-assets/agents/gpt.jpg", "agents/gpt.svg"],
+      "avatar": ["agents/gpt-normal.jpeg", "agents/gpt-normal.png", "agents/gpt-square.jpeg", "local-assets/agents/gpt.jpg", "agents/gpt.svg"],
+      "workAvatar": ["agents/gpt-work.jpeg", "agents/gpt-work.png", "agents/gpt-normal.jpeg", "local-assets/agents/gpt.jpg", "agents/gpt.svg"]
+    },
+    "claude": {
+      "label": "Claude",
+      "sub": "CLAUDE",
+      "hudAvatar": ["agents/claude-hud.jpeg", "agents/claude-hud.png", "local-assets/agents/claude.jpg", "agents/claude.svg"],
+      "avatar": ["agents/claude-normal.jpeg", "agents/claude-normal.png", "agents/claude-work.jpeg", "local-assets/agents/claude.jpg", "agents/claude.svg"],
+      "workAvatar": ["agents/claude-work.jpeg", "agents/claude-work.png", "agents/claude-normal.jpeg", "local-assets/agents/claude.jpg", "agents/claude.svg"]
+    }
   },
   "home": {
     "operator": "Zaughter",

@@ -71,7 +71,7 @@
     background: #19191E; border: 2px solid #000; border-radius: 12px; box-shadow: inset 0 0 0 1px #2B2B31; }
   .av { position: relative; width: 6vh; height: 6vh; min-width: 22px; min-height: 22px; }
   .av .pic { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; border: 2px solid #000; box-shadow: 0 0 0 2px var(--c); background: var(--c); }
-  .av .pic .zzz-media, .av .pic svg, .av .pic div { width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%; }
+  .av .pic .zzz-media, .av .pic svg, .av .pic div { width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; }
   .av .mono { display: grid; place-items: center; color: #000; font: italic 2.3vh var(--zzz-font-display); }
   .av::after { content: ""; position: absolute; right: -.3vh; bottom: -.3vh; width: 1.9vh; height: 1.9vh; border-radius: 50%; border: 2px solid #000; background: var(--dot, #5C5C64); }
   .who { min-width: 0; display: flex; flex-direction: column; gap: .3vh; }
@@ -96,7 +96,7 @@
   .tile { position: relative; width: 9vh; height: 9vh; min-width: 34px; min-height: 34px; border-radius: 10px; overflow: hidden; background: #1C1C21; border: 2px solid #000;
     box-shadow: inset 0 0 0 1px #2E2E35; display: grid; place-items: center; }
   .tile .pic { position: absolute; inset: 0 0 1.2vh; }
-  .tile .pic .zzz-media, .tile .pic svg, .tile .pic div { width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; }
+  .tile .pic .zzz-media, .tile .pic svg, .tile .pic div { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
   .tile .pic .mono { display: grid; place-items: center; background: var(--c); color: #000; font: italic 2.6vh var(--zzz-font-display); }
   .tile .rank { position: absolute; left: 0; right: 0; bottom: 0; height: 1.2vh; background: #3A3A42; transition: background .3s, box-shadow .3s; }
   .tile.busy .rank { background: linear-gradient(90deg, var(--zzz-acid), #FFD400); box-shadow: 0 0 1.4vh rgba(216,250,0,.8); }
@@ -147,8 +147,8 @@
   // scenic banner: Sixth Street station, else a dark teal industrial gradient (the .scene background)
   ZZZ.media($('sceneImg'), W.bannerBg || ['local-assets/work/sixth-street-station.png', 'local-assets/work/sixth-street.png'], function () { return ZZZ.el('i'); });
 
-  function avatar(box, a, ac) {
-    ZZZ.media(box, ac.avatar, function () { var m = ZZZ.el('div', 'mono', a.short); m.style.background = a.color; return m; });
+  function avatar(box, a, paths) {
+    ZZZ.media(box, paths, function () { var m = ZZZ.el('div', 'mono', a.short); m.style.background = a.color; return m; });
   }
 
   var rows = $('rows'), tray = $('tray'), R = {};
@@ -156,7 +156,7 @@
     var ac = ZZZ.agentCfg(a), label = ac.label;
     // task row
     var row = ZZZ.el('div', 'row idle'); row.style.setProperty('--c', a.color);
-    var av = ZZZ.el('div', 'av'), pic = ZZZ.el('div', 'pic'); av.appendChild(pic); avatar(pic, a, ac);
+    var av = ZZZ.el('div', 'av'), pic = ZZZ.el('div', 'pic'); av.appendChild(pic); avatar(pic, a, ac.avatar);
     var who = ZZZ.el('div', 'who'); who.appendChild(ZZZ.el('b', null, label)); var proj = ZZZ.el('small', null, ac.sub); who.appendChild(proj);
     var stage = ZZZ.el('div', 'stage', '待命中');
     var right = ZZZ.el('div', 'right');
@@ -170,48 +170,18 @@
     var ai = ZZZ.el('span', 'ai', a.short); ai.style.setProperty('--c', a.color); $('attr').appendChild(ai);
     // tray tile
     var tile = ZZZ.el('div', 'tile idle'), tpic = ZZZ.el('div', 'pic'); tile.style.setProperty('--c', a.color);
-    tile.appendChild(tpic); tile.appendChild(ZZZ.el('i', 'rank')); avatar(tpic, a, ac); tray.appendChild(tile);
-    R[a.key] = { row: row, proj: proj, sub: ac.sub, stage: stage, pct: pct, track: track, fill: fill, meta: meta, chip: chip, chipT: chipT, ai: ai, tile: tile, label: label, info: null };
+    tile.appendChild(tpic); tile.appendChild(ZZZ.el('i', 'rank')); avatar(tpic, a, ac.avatar); tray.appendChild(tile);
+    R[a.key] = { row: row, pic: pic, tpic: tpic, ac: ac, working: false, proj: proj, sub: ac.sub, stage: stage, pct: pct, track: track, fill: fill, meta: meta, chip: chip, chipT: chipT, ai: ai, tile: tile, label: label, info: null };
   });
   var all = ZZZ.el('div', 'tile all'), allX = ZZZ.el('span', 'x', '×'); all.appendChild(allX); all.appendChild(ZZZ.el('i', 'rank'));
   all.onclick = function () { if (all.classList.contains('on')) ZZZ.goto(ZZZ.page('quotas')); };
   tray.appendChild(all);
 
   var work = null, push = null;
-  var ST_CN = { busy: '执行中', waiting: '等待你处理', shell: '运行命令中', idle: '待命中' };
 
   /** one agent's merged view: a fresh pushed stage wins over the session status */
   function infoFor(a) {
-    var now = Date.now();
-    var ss = ((work && work.sessions) || []).filter(function (s) { return a.tools.indexOf(s.tool) >= 0; });
-    var rank = { waiting: 3, busy: 2, shell: 2, idle: 0 };
-    ss.sort(function (x, y) { return (rank[y.status] || 1) - (rank[x.status] || 1) || (y.since || 0) - (x.since || 0); });
-    var s = ss[0] || null;
-    var p = ZZZ.pushed(push, PREFIX + a.key) || ZZZ.pushed(push, PREFIX + a.provider);
-    if (p && p.at && now - p.at > STALE) p = null;
-    var info = { state: 'idle', stage: '待命中', project: '', since: null, step: null, total: null, sessions: ss.length };
-    if (s) {
-      info.project = s.project || s.name || '';
-      info.since = s.turnStartedAt || s.since || null;
-      info.state = s.status === 'waiting' ? 'waiting' : (s.status === 'busy' || s.status === 'shell') ? 'busy' : 'idle';
-      info.stage = s.status === 'waiting' && s.waitingFor ? '等待：' + s.waitingFor : ST_CN[s.status] || s.status;
-      if (s.outcome === 'failed') info.state = 'error';
-    }
-    if (p) {
-      var lvl = String(p.level || '').toLowerCase(), v = String(p.value == null ? '' : p.value);
-      info.stage = v || info.stage;
-      if (p.project || p.sub) info.project = p.project || p.sub;
-      info.step = isFinite(p.step) ? Number(p.step) : null;
-      info.total = isFinite(p.total) ? Number(p.total) : null;
-      if (info.total == null && isFinite(p.progress)) { var pr = Number(p.progress); info.step = pr <= 1 ? pr * 100 : pr; info.total = 100; info.isPct = true; }
-      if (lvl === 'error' || /fail|error|失败|报错/i.test(v)) info.state = 'error';
-      else if (lvl === 'waiting' || lvl === 'warn' || /等待|审查|review/i.test(v)) info.state = 'waiting';
-      else if (lvl === 'ok' || lvl === 'done' || /完成|done|passed/i.test(v)) info.state = info.state === 'busy' ? 'busy' : 'done';
-      else info.state = 'busy';
-      if (p.startedAt) info.since = p.startedAt;
-      else if (!info.since) info.since = p.at;
-    }
-    return info;
+    return ZZZ.agentWorkState(a, work, push, { prefix: PREFIX, staleMs: STALE });
   }
 
   var CHIP = { busy: ['RUNNING', 'is-acid'], waiting: ['WAITING', 'is-warn'], error: ['ERROR', 'is-warn'], done: ['DONE', 'is-acid'], idle: ['IDLE', ''] };
@@ -219,6 +189,12 @@
     var any = { busy: 0, waiting: 0, error: 0, done: 0 }, lines = [], first = {};
     ZZZ.AGENTS.forEach(function (a) {
       var x = R[a.key], i = infoFor(a); x.info = i;
+      if (i.working !== x.working) {
+        x.working = i.working;
+        var paths = i.working ? (x.ac.workAvatar || x.ac.avatar) : x.ac.avatar;
+        avatar(x.pic, a, paths);
+        avatar(x.tpic, a, paths);
+      }
       x.row.className = 'row ' + i.state;
       x.tile.className = 'tile ' + i.state;
       x.ai.classList.toggle('lit', i.state === 'busy' || i.state === 'waiting' || i.state === 'error');

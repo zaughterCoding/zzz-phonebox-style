@@ -1,0 +1,7 @@
+{
+  "name": "zzz-ncm-api",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": { "@neteasecloudmusicapienhanced/api": "^4.42.0" }
+}
