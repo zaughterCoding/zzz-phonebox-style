@@ -4,7 +4,8 @@
     "home": "ZZZ Home",
     "quotas": "ZZZ Quotas",
     "music": "ZZZ Music",
-    "work": "ZZZ Work"
+    "work": "ZZZ Work",
+    "hud": "ZZZ HUD"
   },
   "quotaWindow": "shortest",
   "agents": {
@@ -27,6 +28,7 @@
     "shopBg": ["local-assets/music/elfy-shop-bg.jpg", "local-assets/music/shop-bardic-needle.png", "music/shop-bg.jpg", "music/shop-bg.svg"],
     "tabs": { "night": "夜鹿歌单", "fav": "喜爱歌单" }
   },
+  "hud": { "lead": "gemini", "threshold": 30 },
   "quotas": {
     "bangboo": ["local-assets/ui/eous-portrait.png", "local-assets/ui/avatar-eous.png"]
   },

@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'src'
 DIST = ROOT / 'dist'
-ORDER = ['home', 'quotas', 'music', 'work']
+ORDER = ['home', 'quotas', 'music', 'work', 'hud']
 
 FONTS = [  # family, file under assets/fonts, weight, style
     ('Russo One', 'RussoOne-Regular.ttf', '400', 'normal'),
