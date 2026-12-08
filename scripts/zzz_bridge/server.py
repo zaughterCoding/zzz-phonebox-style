@@ -18,6 +18,8 @@
   GET  /music/stream/<id>           302 to a fresh song URL (mock: a generated WAV)
   GET  /music/mock-cover/<id>.svg
   GET  /preview/… /dist/… /mock/…   the desktop preview (read-only)
+  GET  /api/profile                 home name + custom avatar set in the launcher (the widgets poll it)
+  GET  /launcher/  /launcher/api/*  local launcher page: PhoneBox address, profile, rebuild, adb (loopback only)
 
 Every answer carries CORS headers: a Custom HTML widget runs in an opaque origin ("null").
 """
@@ -29,6 +31,7 @@ import json
 import re
 import mimetypes
 import os
+import socket
 from pathlib import Path
 import tempfile
 import threading
@@ -38,11 +41,12 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from . import launcher
 from .env import ROOT, parse_playlist_id, parse_uid, update_env_file
 from .ncm_proc import NcmProcessManager
 from .playqueue import PlayQueue
 from .sources import MockSource, NcmSource, SourceError
-from .telemetry import AntigravityQuotaMonitor, PhoneBatteryMonitor
+from .telemetry import AntigravityQuotaMonitor, PhoneBatteryMonitor, _resolve_adb
 
 mimetypes.add_type('image/apng', '.apng')
 mimetypes.add_type('image/webp', '.webp')
@@ -481,7 +485,7 @@ class Handler(BaseHTTPRequestHandler):
             return False
         path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
         # Guard before method dispatch, including unsupported verbs on setup endpoints.
-        return self._ncm_guard() if self._is_ncm_path(path) else True
+        return self._ncm_guard() if self._is_ncm_path(path) or self._is_launcher_path(path) else True
 
     def _cors(self):
         if getattr(self, '_ncm_request', False):
@@ -545,6 +549,11 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.unquote(url.path)
         parts = path.strip('/').split('/', 1)
         m = self.music
+        if self._is_launcher_path(path):
+            if path.rstrip('/') == '/launcher':
+                return self._send(200, (ROOT / 'scripts' / 'zzz_bridge' / 'launcher.html').read_bytes(),
+                                  'text/html; charset=utf-8')
+            return self._launcher_api(path)
         if self._is_ncm_path(path):
             if path.rstrip('/') == '/ncm/setup':
                 return self._send(200, (ROOT / 'scripts' / 'zzz_bridge' / 'ncm_setup.html').read_bytes(),
@@ -554,6 +563,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, self.phone_battery.get(), extra={'Cache-Control': 'no-store'})
         if path == '/api/quotas/antigravity':
             return self._send(200, self.antigravity_quota.get(), extra={'Cache-Control': 'no-store'})
+        if path == '/api/profile':
+            return self._send(200, launcher.profile(), extra={'Cache-Control': 'no-store'})
+        if path == '/' and 'text/html' in self.headers.get('Accept', '') and is_loopback(self.client_address[0]):
+            self.send_response(302)
+            self.send_header('Location', '/launcher/')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
         if path in ('/', '/healthz'):
             return self._send(200, {'ok': True, 'music': {'source': m.source.name, 'engine': 'pc' if m.engine else 'phone',
                                                           'status': m.status, 'error': m.error}})
@@ -586,6 +603,8 @@ class Handler(BaseHTTPRequestHandler):
         q = dict(urllib.parse.parse_qsl(url.query))
         if self._is_ncm_path(path):
             return self._ncm_api(path, q)
+        if self._is_launcher_path(path):
+            return self._launcher_api(path)
         if url.path.startswith('/music/'):
             res = self.music.act(url.path[len('/music/'):], q)
             if res is not None:
@@ -595,6 +614,68 @@ class Handler(BaseHTTPRequestHandler):
     @staticmethod
     def _is_ncm_path(path):
         return path.rstrip('/') == '/ncm/setup' or path == '/ncm/api' or path.startswith('/ncm/api/')
+
+    @staticmethod
+    def _is_launcher_path(path):
+        return path.rstrip('/') == '/launcher' or path.startswith('/launcher/api/')
+
+    def _read_body(self, limit, json_body=True):
+        if json_body and self.headers.get_content_type() != 'application/json':
+            raise ValueError('Use application/json')
+        length = int(self.headers.get('Content-Length', '0'))
+        if not 0 < length <= limit:
+            raise ValueError('Invalid body size')
+        data = self.rfile.read(length)
+        if not json_body:
+            return data
+        body = json.loads(data)
+        if not isinstance(body, dict):
+            raise ValueError('Invalid JSON body')
+        return body
+
+    def _launcher_state(self):
+        m, s = self.music, self.music.s
+        cfg = launcher.read_config()
+        return {'phonebox': s.phonebox_url, 'port': s.port, 'host': s.host,
+                'bridge': str(cfg.get('bridge') or f'http://127.0.0.1:{s.port}'),
+                'profile': dict(launcher.profile(), preview=launcher.avatar_preview()),
+                'music': {'source': m.source.name, 'status': m.status, 'error': m.error,
+                          'engine': 'pc' if m.engine else 'phone'},
+                'dist': launcher.dist_info(), 'configExists': launcher.CONFIG.is_file()}
+
+    def _launcher_api(self, path):
+        s = self.music.s
+        route = (path, self.command)
+        try:
+            if route in (('/launcher/api/state', 'GET'), ('/launcher/api/state', 'HEAD')):
+                return self._send(200, self._launcher_state())
+            if route == ('/launcher/api/phonebox', 'POST'):
+                url = launcher.validate_http_url(self._read_body(4096).get('url'), 'PhoneBox address')
+                with self.music.config_lock:
+                    update_env_file(s.env_path, {'PHONEBOX_URL': url})
+                    s.phonebox_url = url
+                return self._send(200, self._launcher_state())
+            if route == ('/launcher/api/profile', 'POST'):
+                launcher.set_operator(self._read_body(4096).get('operator'))
+                return self._send(200, self._launcher_state())
+            if route == ('/launcher/api/avatar', 'POST'):
+                launcher.save_avatar(self._read_body(launcher.MAX_AVATAR, json_body=False))
+                return self._send(200, self._launcher_state())
+            if route == ('/launcher/api/avatar/reset', 'POST'):
+                launcher.reset_avatar()
+                return self._send(200, self._launcher_state())
+            if route == ('/launcher/api/build', 'POST'):
+                body = self._read_body(4096)
+                if body.get('bridge'):
+                    launcher.set_bridge(body['bridge'])
+                return self._send(200, dict(launcher.run_build(), state=self._launcher_state()))
+            if route == ('/launcher/api/adb', 'POST'):
+                return self._send(200, launcher.adb_reverse(_resolve_adb(s.adb_path), s.port))
+            return self._send(404, {'error': 'not found'})
+        except ValueError as e:
+            return self._send(400, {'error': str(e) or 'Invalid request'})
+        except OSError:
+            return self._send(500, {'error': 'Could not save; check file permissions.'})
 
     def _ncm_guard(self):
         self._ncm_request = True
@@ -801,15 +882,32 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, data, ctype, {'Cache-Control': cache})
 
 
+class BridgeServer(ThreadingHTTPServer):
+    """Owns its port exclusively. On Windows SO_REUSEADDR lets a second bridge bind the same port while the old one
+    keeps answering, so a stale bridge would silently serve old code; fail loudly instead."""
+    daemon_threads = True
+    allow_reuse_address = os.name != 'nt'
+
+    def server_bind(self):
+        if os.name == 'nt' and hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def serve(settings):
     Handler.phone_battery = PhoneBatteryMonitor(settings)
     Handler.antigravity_quota = AntigravityQuotaMonitor(settings)
     Handler.music = Music(settings)
     httpd = None
     try:
-        httpd = ThreadingHTTPServer((settings.host, settings.port), Handler)
-        httpd.daemon_threads = True
+        try:
+            httpd = BridgeServer((settings.host, settings.port), Handler)
+        except OSError as e:
+            log(f'port {settings.port} is already in use ({e}). Another bridge may still be running: '
+                f'close it (or its terminal window) and start again, or use --port <other>.')
+            raise SystemExit(1)
         log(f'zzz-bridge on http://{settings.host}:{settings.port}  ({settings.describe()})')
+        log(f'launcher: http://127.0.0.1:{settings.port}/launcher/')
         log(f'preview: http://127.0.0.1:{settings.port}/preview/')
         httpd.serve_forever()
     except KeyboardInterrupt:

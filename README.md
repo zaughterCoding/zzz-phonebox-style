@@ -201,7 +201,40 @@ cp .env.example .env
 
 </details>
 
-### 2. 下载字体、构建并启动预览
+### 2. 准备本地私有素材（可选 · 仓库不提供）
+
+> [!IMPORTANT]
+> 本仓库**不提供**任何《绝区零》影画、角色立绘、签到票根、场景背景等游戏美术素材（版权归 HoYoverse 所有）。README 截图中的完整效果来自作者本机的 `local-assets/` 私有素材库，该目录已被 `.gitignore` 忽略、**不会随仓库分发**。
+> 不放任何素材也能正常构建与运行，各组件会自动回退到仓库自带的原创 SVG 占位图。
+
+如需截图中的完整效果，请**自行获取素材**——例如 bilibili 等社区有玩家整理分享的影画 / 票根合集，也可以从游戏内自行截图——并遵守素材来源的使用说明，仅限个人使用、切勿二次分发。然后在仓库根目录手动创建 `local-assets/`，按下表放置：
+
+| 素材 | 放置路径 | 命名要求与说明 |
+|---|---|---|
+| **影画**（主页轮播背景） | `local-assets/mindscapes2/` 或 `local-assets/mindscapes/` | 文件名任意（png / jpg / webp 等图片），按文件名排序轮播；`mindscapes2/` 非空时优先使用 |
+| **月度签到票根**（主页时钟） | `local-assets/check-in-tickets-v2/` | 文件名需包含**英文月份 + 年份**，如 `Inter-Knot Membership Ticket December 2025.png`；同一月份自动取最新年份 |
+| **AI 角色头像** | `local-assets/agents/naigimi.jpg` · `gpt.jpg` · `claude.jpg` | 依次对应 Gemini / GPT / Claude，用于能量槽、委托页与顶栏胶囊 |
+| **主页用户头像** | `local-assets/ui/avatar-user.png` | 主页左上角用户胶囊头像 |
+| **邦布 Eous 展框** | `local-assets/ui/eous-portrait.png`（备选 `avatar-eous.png`） | 能量槽页右下角邦布展框 |
+| **音像店背景** | `local-assets/music/elfy-shop-bg.jpg`（备选 `shop-bardic-needle.png`） | 音乐页左半屏店铺场景 |
+| **委托页场景图** | `local-assets/work/sixth-street-station.png`（备选 `sixth-street.png` / `poi-hdd.png`） | 委托页顶部横幅背景 |
+
+放置完成后的目录示例：
+
+```text
+local-assets/
+├─ mindscapes2/           01 - 安比 · 德玛拉.png  02 - 比利 · 奇德.png  ...
+├─ check-in-tickets-v2/   Inter-Knot Membership Ticket January 2026.png  ...
+├─ agents/                naigimi.jpg  gpt.jpg  claude.jpg
+├─ ui/                    avatar-user.png  eous-portrait.png  avatar-eous.png
+├─ music/                 elfy-shop-bg.jpg
+└─ work/                  sixth-street-station.png
+```
+
+> [!TIP]
+> 以上每一项都是**可选**的，缺哪项就只回退哪项。想用自己的文件名或路径，修改 `theme.config.json` 中对应的候选数组即可（见下文 [替换角色立绘、影画与背景素材](#替换角色立绘影画与背景素材)）。`local-assets/.cover-cache/` 是网易云封面缓存，由桥接服务自动生成，无需手动放置。
+
+### 3. 下载字体、构建并启动预览
 
 ```powershell
 # 1) 下载开源字体（可选，约 1 MB，均为 SIL OFL 字体）
@@ -215,6 +248,19 @@ python scripts/bridge.py --mock
 ```
 
 在电脑浏览器打开 **<http://127.0.0.1:37280/preview/>** 即可交互体验全部 4 页和各种告警场景；确认无误后继续按下方指南导入手机。
+
+### 4. 一键启动与启动器（推荐）
+
+不想每次敲命令的话：**Windows 双击仓库根目录的 `start.bat`**（macOS / Linux 运行 `./start.sh`）。它会自动补齐 `theme.config.json` / `.env` → 构建 `dist/zzz-pages.json` → 尝试 `adb reverse`（手机已 USB 连接时）→ 启动桥接服务 → 在浏览器打开 **启动器** <http://127.0.0.1:37280/launcher/>。额外参数会透传给 `bridge.py`（如 `start.bat --mock`），`--no-browser` / `--no-adb` 可关闭对应步骤。
+
+| 启动器功能 | 说明 |
+|---|---|
+| **PhoneBox 地址** | 填写 PhoneBox 设置页地址，一键前往导入页面；同时写入 `.env` 的 `PHONEBOX_URL`（`push-task.py` 也会读取） |
+| **主页名片** | 修改主页左上角名字、上传 / 恢复头像（保存至 `local-assets/ui/avatar-custom.*`）；手机主页 1 分钟内自动刷新，**无需重新导入** |
+| **网易云配置** | 一键打开 `/ncm/setup` 向导，顶栏显示当前音乐源状态 |
+| **连接与构建** | 修改手机访问的桥接地址（Wi-Fi 模式）并重新构建、执行 USB 端口映射、下载导入包、打开桌面预览 |
+
+> 启动器与 `/ncm/setup` 一样仅允许本机访问；直接在浏览器打开 `http://127.0.0.1:37280/` 也会跳转到启动器。
 
 ---
 

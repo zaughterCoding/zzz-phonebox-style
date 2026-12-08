@@ -38,6 +38,9 @@
   var H = ZZZ.cfg.home || {};
   document.getElementById('district').textContent = H.district || 'NEW ERIDU';
   document.getElementById('op').textContent = H.operator || 'PROXY-01';
+  ZZZ.every(60000, function () {
+    ZZZ.api('/api/profile').then(function (p) { if (p && p.operator) document.getElementById('op').textContent = p.operator; }, function () {});
+  });
 
   var caps = document.getElementById('caps'), cells = {};
   ZZZ.AGENTS.forEach(function (a) {

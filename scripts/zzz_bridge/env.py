@@ -72,7 +72,7 @@ def load_env(path=None):
                 val = re.sub(r'\\(["\\])', r'\1', val[1:-1]) if val[0] == '"' else val[1:-1]
             values[match[2]] = val
     values.update({k: v for k, v in os.environ.items()
-                   if k.startswith(('BRIDGE_', 'NCM_', 'MUSIC_', 'MPV_')) or k in ('ADB_PATH', 'AGY_PATH', 'AGY_BIN')})
+                   if k.startswith(('BRIDGE_', 'NCM_', 'MUSIC_', 'MPV_')) or k in ('ADB_PATH', 'AGY_PATH', 'AGY_BIN', 'PHONEBOX_URL')})
     return Settings(values, path)
 
 
@@ -134,6 +134,7 @@ class Settings:
         self.night_id = parse_playlist_id(v.get('NCM_NIGHT_PLAYLIST_ID', ''))
         self.fav_id = parse_playlist_id(v.get('NCM_FAV_PLAYLIST_ID', ''))
         self.uid = parse_uid(v.get('NCM_UID', ''))
+        self.phonebox_url = (v.get('PHONEBOX_URL', '').strip() or 'http://127.0.0.1:8765').rstrip('/')
 
     def reload(self):
         overrides = dict(self.cli_overrides)

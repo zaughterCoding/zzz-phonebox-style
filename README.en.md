@@ -202,7 +202,40 @@ cp .env.example .env
 
 </details>
 
-### 2. Fetch Fonts, Build & Preview
+### 2. Add Your Private Assets (Optional · Not Included)
+
+> [!IMPORTANT]
+> This repository does **not** ship any Zenless Zone Zero mindscape art, character portraits, check-in tickets or scene backgrounds (all rights belong to HoYoverse). The full look in the screenshots comes from the author's private `local-assets/` library, which is git-ignored and **never distributed**.
+> Everything builds and runs without it — each widget falls back to the bundled original SVG placeholders.
+
+To get the full look, **source the art yourself** — for example, players share mindscape / ticket collections on communities such as bilibili, or take your own in-game screenshots — follow the source's terms, keep it for personal use and do not redistribute. Then create `local-assets/` in the repo root and drop files in as follows:
+
+| Asset | Path | Naming & notes |
+|---|---|---|
+| **Mindscapes** (Home backdrop) | `local-assets/mindscapes2/` or `local-assets/mindscapes/` | Any image file name (png / jpg / webp …), rotated in file-name order; `mindscapes2/` wins when non-empty |
+| **Monthly check-in tickets** (Home clock) | `local-assets/check-in-tickets-v2/` | File name must contain an **English month + year**, e.g. `Inter-Knot Membership Ticket December 2025.png`; newest year wins per month |
+| **AI agent portraits** | `local-assets/agents/naigimi.jpg` · `gpt.jpg` · `claude.jpg` | Gemini / GPT / Claude, used on Quotas, Work and the top-bar capsules |
+| **Home user avatar** | `local-assets/ui/avatar-user.png` | Operator capsule on the Home page |
+| **Bangboo Eous frame** | `local-assets/ui/eous-portrait.png` (fallback `avatar-eous.png`) | Bangboo showcase on the Quotas page |
+| **Record store backdrop** | `local-assets/music/elfy-shop-bg.jpg` (fallback `shop-bardic-needle.png`) | Left-half shop scene on the Music page |
+| **Work scene image** | `local-assets/work/sixth-street-station.png` (fallback `sixth-street.png` / `poi-hdd.png`) | Banner background on the Work page |
+
+Example layout:
+
+```text
+local-assets/
+├─ mindscapes2/           01 - Anby Demara.png  02 - Billy Kid.png  ...
+├─ check-in-tickets-v2/   Inter-Knot Membership Ticket January 2026.png  ...
+├─ agents/                naigimi.jpg  gpt.jpg  claude.jpg
+├─ ui/                    avatar-user.png  eous-portrait.png  avatar-eous.png
+├─ music/                 elfy-shop-bg.jpg
+└─ work/                  sixth-street-station.png
+```
+
+> [!TIP]
+> Every item is **optional** — only the missing ones fall back. To use your own file names or paths, edit the matching candidate arrays in `theme.config.json` (see [Replacing Portraits, Artwork & Backgrounds](#replacing-portraits-artwork--backgrounds) below). `local-assets/.cover-cache/` is the NetEase cover cache and is created automatically by the bridge.
+
+### 3. Fetch Fonts, Build & Preview
 
 ```powershell
 # 1) Download open-source fonts (optional, ~1 MB, SIL OFL)

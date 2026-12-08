@@ -142,6 +142,9 @@
   if (W.questArea) $('qa').textContent = W.questArea;
   var CLIENT = W.client || (ZZZ.cfg.home && ZZZ.cfg.home.operator) || 'Zaughter';
   $('client').textContent = CLIENT + ' · 绳匠';
+  if (!W.client) ZZZ.every(60000, function () {
+    ZZZ.api('/api/profile').then(function (p) { if (p && p.operator) $('client').textContent = p.operator + ' · 绳匠'; }, function () {});
+  });
   $('home').onclick = function () { ZZZ.goto(ZZZ.page('home')); };
 
   // scenic banner: Sixth Street station, else a dark teal industrial gradient (the .scene background)

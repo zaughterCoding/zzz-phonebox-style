@@ -18,8 +18,21 @@ import ssl
 import sys
 import time
 import urllib.request
+from pathlib import Path
 
 ALIAS = {'gemini': 'antigravity', 'antigravity': 'antigravity', 'gpt': 'codex', 'codex': 'codex', 'claude': 'claude', 'claude-code': 'claude'}
+
+
+def default_url():
+    """PHONEBOX_URL from the environment, else from .env (the launcher saves it there), else the local agent."""
+    if os.environ.get('PHONEBOX_URL'):
+        return os.environ['PHONEBOX_URL']
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from zzz_bridge.env import load_env
+        return load_env().phonebox_url
+    except Exception:
+        return 'http://127.0.0.1:8765'
 
 
 def main():
@@ -34,7 +47,7 @@ def main():
     ap.add_argument('--start', action='store_true', help='start the elapsed-time clock now')
     ap.add_argument('--ttl', type=int, default=3600, help='seconds until the stage disappears (default 3600)')
     ap.add_argument('--clear', action='store_true', help='remove the stage')
-    ap.add_argument('--url', default=os.environ.get('PHONEBOX_URL', 'http://127.0.0.1:8765'))
+    ap.add_argument('--url', default=default_url())
     ap.add_argument('--insecure', action='store_true', help="accept the agent's self-signed certificate (https://<pc>:8766)")
     a = ap.parse_args()
 

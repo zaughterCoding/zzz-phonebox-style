@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>启动器 · ZZZ PhoneBox</title>
+<style>
+  :root { color-scheme: dark; --lime: #D8FA00; --muted: #aaaab3; --bad: #ffab90; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #101013; color: #f2f2f4; font: 15px/1.6 system-ui, sans-serif; }
+  header { border-bottom: 3px solid var(--lime); background: #1b1b20; padding: 22px max(20px, calc((100% - 940px)/2)); }
+  h1 { margin: 4px 0; font-size: clamp(24px, 4vw, 36px); line-height: 1.3; }
+  .eyebrow { color: var(--lime); font: bold 12px monospace; letter-spacing: .16em; }
+  main { max-width: 980px; margin: auto; padding: 22px 20px 50px; }
+  section { border: 1px solid #37373e; border-left: 5px solid var(--lime); background: #1b1b20; padding: 22px; margin: 18px 0; border-radius: 0 12px 12px 0; }
+  h2 { font-size: 21px; margin: 0 0 14px; }
+  h2 span { color: var(--lime); margin-right: 12px; font-family: monospace; }
+  p { margin: 8px 0; }
+  .muted, small { color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .grow { flex: 1 1 260px; min-width: 0; }
+  label { display: block; margin-bottom: 6px; }
+  input[type=text], input[type=url] { width: 100%; border: 1px solid #505058; border-radius: 6px; padding: 11px; background: #111114; color: inherit; font: inherit; }
+  button, .button { display: inline-block; border: 1px solid #595961; border-radius: 6px; padding: 10px 16px; background: #303036; color: #f2f2f4; font: bold 14px system-ui, sans-serif; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .primary { color: #131313; background: var(--lime); border-color: var(--lime); }
+  button:disabled { opacity: .5; cursor: wait; }
+  :focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+  a { color: var(--lime); }
+  .badge { border-radius: 30px; background: #35353d; padding: 3px 12px; font-size: 13px; }
+  .badge.on { color: #111; background: var(--lime); }
+  .badge.warn { color: #111; background: #FF8A3D; }
+  .ava { width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--lime); background: #2a2a30 center/cover no-repeat;
+         display: grid; place-items: center; font: italic bold 40px system-ui; color: #111; flex: none; overflow: hidden; }
+  .ava img { width: 100%; height: 100%; object-fit: cover; }
+  .note { white-space: pre-line; overflow-wrap: anywhere; margin: 10px 0 0; min-height: 1.6em; }
+  .note.error { color: var(--bad); }
+  pre { background: #0c0c0e; border: 1px solid #333; border-radius: 6px; padding: 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; margin: 10px 0 0; }
+  ol { margin: 6px 0; padding-left: 22px; }
+  [hidden] { display: none !important; }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .card { display: block; border: 1px solid #37373e; border-radius: 10px; padding: 14px; background: #141418; text-decoration: none; color: inherit; }
+  .card:hover { border-color: var(--lime); }
+  .card b { display: block; color: var(--lime); font-size: 16px; }
+  @media (max-width: 680px) { .cards { grid-template-columns: 1fr; } section { padding: 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">ZZZ PHONEBOX // LAUNCHER</div>
+  <h1>新艾利都 · 启动器</h1>
+  <div class="row"><span class="muted">桥接</span><span id="bridgeBadge" class="badge">检查中…</span>
+    <span class="muted">音乐</span><span id="musicBadge" class="badge">—</span>
+    <span class="muted">导入包</span><span id="distBadge" class="badge">—</span></div>
+</header>
+<main>
+  <div class="cards">
+    <a class="card" id="openPbCard" href="#" target="_blank" rel="noopener"><b>PhoneBox ↗</b><small>打开 PhoneBox 设置页，导入 / 管理页面</small></a>
+    <a class="card" href="/ncm/setup" target="_blank" rel="noopener"><b>🎵 网易云配置 ↗</b><small>扫码登录、绑定歌单、音质与出声设备</small></a>
+    <a class="card" href="/preview/" target="_blank" rel="noopener"><b>桌面预览 ↗</b><small>在电脑上 1:1 预览全部 4 页</small></a>
+  </div>
+
+  <section aria-labelledby="pbTitle">
+    <h2 id="pbTitle"><span>01</span>PhoneBox 地址</h2>
+    <label for="pbUrl">PhoneBox Agent 设置页地址（默认 http://127.0.0.1:8765）</label>
+    <div class="row">
+      <div class="grow"><input id="pbUrl" type="url" placeholder="http://127.0.0.1:8765" autocomplete="off"></div>
+      <button id="pbSave" type="button">保存</button>
+      <button id="pbGo" class="primary" type="button">保存并前往 ↗</button>
+    </div>
+    <p class="muted">导入步骤：前往 PhoneBox → <b>Pages</b> → <b>Import</b>，选择导入包 <a href="/dist/zzz-pages.json" download="zzz-pages.json">dist/zzz-pages.json</a>（提示 Custom HTML 时点 <b>OK</b>）→ Save。地址同时保存为 <code>.env</code> 的 <code>PHONEBOX_URL</code>，供 <code>push-task.py</code> 使用。</p>
+    <p id="pbNote" class="note" role="status" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="profileTitle">
+    <h2 id="profileTitle"><span>02</span>主页名片 · 名字与头像</h2>
+    <div class="row" style="align-items:flex-start;gap:20px">
+      <div class="ava" id="avaPreview" aria-label="头像预览"></div>
+      <div class="grow">
+        <label for="opName">主页左上角显示的名字（1–24 字）</label>
+        <div class="row">
+          <div class="grow"><input id="opName" type="text" maxlength="24" autocomplete="off"></div>
+          <button id="nameSave" class="primary" type="button">保存名字</button>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <input id="avaFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+          <button id="avaPick" type="button">上传新头像…</button>
+          <button id="avaReset" type="button">恢复默认头像</button>
+          <small>PNG / JPG / WebP / GIF，≤ 8 MB，建议正方形</small>
+        </div>
+      </div>
+    </div>
+    <p class="muted">保存后手机主页会在 1 分钟内自动刷新，<b>无需重新导入</b>（需桥接在线）；同时会自动重新构建导入包，保持离线时一致。</p>
+    <p id="profileNote" class="note" role="status" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="buildTitle">
+    <h2 id="buildTitle"><span>03</span>连接与构建</h2>
+    <label for="bridgeUrl">手机访问桥接的地址（USB 映射保持 127.0.0.1；Wi-Fi 填电脑局域网 IP，并在 .env 设 BRIDGE_HOST=0.0.0.0）</label>
+    <div class="row">
+      <div class="grow"><input id="bridgeUrl" type="url" placeholder="http://127.0.0.1:37280" autocomplete="off"></div>
+      <button id="build" class="primary" type="button">保存并重新构建</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="adb" type="button">USB 端口映射（adb reverse）</button>
+      <a class="button" href="/dist/zzz-pages.json" download="zzz-pages.json">下载导入包</a>
+      <small>修改地址或主题源码后重新构建，再到 PhoneBox 重新导入。</small>
+    </div>
+    <pre id="buildOut" hidden></pre>
+  </section>
+  <small>此启动器仅允许本机访问。所有设置写入本机的 theme.config.json / .env / local-assets/。</small>
+</main>
+<script>
+  'use strict';
+  const el = id => document.getElementById(id);
+  let state = null;
+
+  async function call(path, opts = {}) {
+    const init = { method: opts.method || 'GET', cache: 'no-store', headers: {} };
+    if (opts.json !== undefined) { init.method = 'POST'; init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.json); }
+    if (opts.blob) { init.method = 'POST'; init.headers['Content-Type'] = opts.blob.type || 'application/octet-stream'; init.body = opts.blob; }
+    const r = await fetch(path, init);
+    let data = {};
+    try { data = await r.json(); } catch (e) { /* empty */ }
+    if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+    return data;
+  }
+  function note(id, text, bad) { const n = el(id); n.textContent = text || ''; n.classList.toggle('error', !!bad); }
+  async function busy(btns, fn) {
+    btns.forEach(b => b.disabled = true);
+    try { return await fn(); } finally { btns.forEach(b => b.disabled = false); }
+  }
+
+  function render(s, fillInputs) {
+    state = s;
+    el('bridgeBadge').textContent = '在线 :' + s.port; el('bridgeBadge').className = 'badge on';
+    const m = s.music, src = { ncm: '网易云', mock: '示例歌曲' }[m.source] || m.source;
+    el('musicBadge').textContent = src + (m.status === 'ready' ? '' : ' · ' + m.status) + (m.engine === 'pc' ? ' · 电脑出声' : '');
+    el('musicBadge').className = 'badge ' + (m.error ? 'warn' : m.source === 'ncm' ? 'on' : '');
+    el('musicBadge').title = m.error || '';
+    el('distBadge').textContent = s.dist.exists ? '已构建 ' + new Date(s.dist.builtAt).toLocaleString() : '未构建';
+    el('distBadge').className = 'badge ' + (s.dist.exists ? 'on' : 'warn');
+    el('openPbCard').href = s.phonebox;
+    if (fillInputs) {
+      el('pbUrl').value = s.phonebox;
+      el('opName').value = s.profile.operator;
+      el('bridgeUrl').value = s.bridge;
+    }
+    const box = el('avaPreview');
+    box.replaceChildren();
+    if (s.profile.preview) {
+      const img = new Image(); img.alt = '';
+      img.onerror = () => { box.replaceChildren(); box.textContent = s.profile.operator.charAt(0); box.style.background = 'var(--lime)'; };
+      img.src = s.profile.preview; box.style.background = ''; box.appendChild(img);
+    } else { box.textContent = s.profile.operator.charAt(0); box.style.background = 'var(--lime)'; }
+  }
+
+  async function refresh(fillInputs) {
+    try { render(await call('/launcher/api/state'), fillInputs); }
+    catch (e) { el('bridgeBadge').textContent = '离线'; el('bridgeBadge').className = 'badge warn'; }
+  }
+
+  async function rebuildQuiet() {
+    const r = await call('/launcher/api/build', { json: {} });
+    render(r.state);
+    return r;
+  }
+
+  async function savePb(go) {
+    // open the tab now (inside the click) so popup blockers allow it; point it at the address after saving
+    const win = go ? window.open('about:blank', '_blank') : null;
+    await busy([el('pbSave'), el('pbGo')], async () => {
+      try {
+        const s = await call('/launcher/api/phonebox', { json: { url: el('pbUrl').value } });
+        render(s); el('pbUrl').value = s.phonebox;
+        note('pbNote', '已保存：' + s.phonebox);
+        if (win) { win.opener = null; win.location.href = s.phonebox; }
+      } catch (e) { if (win) win.close(); note('pbNote', e.message, true); }
+    });
+  }
+  el('pbSave').onclick = () => savePb(false);
+  el('pbGo').onclick = () => savePb(true);
+  el('pbUrl').onkeydown = e => { if (e.key === 'Enter') savePb(true); };
+
+  el('nameSave').onclick = () => busy([el('nameSave')], async () => {
+    try {
+      render(await call('/launcher/api/profile', { json: { operator: el('opName').value } }));
+      note('profileNote', '名字已保存，正在更新导入包…');
+      const r = await rebuildQuiet();
+      note('profileNote', r.ok ? '名字已保存 ✓ 手机主页将自动更新。' : '名字已保存，但构建失败：\n' + r.output, !r.ok);
+    } catch (e) { note('profileNote', e.message, true); }
+  });
+
+  el('avaPick').onclick = () => el('avaFile').click();
+  el('avaFile').onchange = () => {
+    const f = el('avaFile').files[0];
+    el('avaFile').value = '';
+    if (!f) return;
+    if (f.size > 8 * 1024 * 1024) return note('profileNote', '头像需小于 8 MB', true);
+    busy([el('avaPick'), el('avaReset')], async () => {
+      try {
+        render(await call('/launcher/api/avatar', { blob: f }));
+        note('profileNote', '头像已上传，正在更新导入包…');
+        const r = await rebuildQuiet();
+        note('profileNote', r.ok ? '头像已更新 ✓ 手机主页将自动刷新。' : '头像已保存，但构建失败：\n' + r.output, !r.ok);
+      } catch (e) { note('profileNote', e.message, true); }
+    });
+  };
+  el('avaReset').onclick = () => busy([el('avaPick'), el('avaReset')], async () => {
+    try {
+      render(await call('/launcher/api/avatar/reset', { json: {} }));
+      const r = await rebuildQuiet();
+      note('profileNote', r.ok ? '已恢复默认头像 ✓' : '已恢复，但构建失败：\n' + r.output, !r.ok);
+    } catch (e) { note('profileNote', e.message, true); }
+  });
+
+  el('build').onclick = () => busy([el('build')], async () => {
+    const out = el('buildOut'); out.hidden = false; out.textContent = '构建中…';
+    try {
+      const r = await call('/launcher/api/build', { json: { bridge: el('bridgeUrl').value } });
+      render(r.state, false); el('bridgeUrl').value = r.state.bridge;
+      out.textContent = (r.ok ? '✓ ' : '✗ ') + r.output + (r.ok ? '\n→ 到 PhoneBox 重新导入 dist/zzz-pages.json 后生效。' : '');
+    } catch (e) { out.textContent = '✗ ' + e.message; }
+  });
+
+  el('adb').onclick = () => busy([el('adb')], async () => {
+    const out = el('buildOut'); out.hidden = false; out.textContent = 'adb reverse…';
+    try { const r = await call('/launcher/api/adb', { json: {} }); out.textContent = (r.ok ? '✓ ' : '✗ ') + r.output; }
+    catch (e) { out.textContent = '✗ ' + e.message; }
+  });
+
+  refresh(true);
+  setInterval(() => refresh(false), 10000);
+</script>
+</body>
+</html>
