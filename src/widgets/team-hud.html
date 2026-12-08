@@ -11,7 +11,7 @@
   .sk > .unit { display: contents; }
 
   /* black stepped frame: tall lip on the left (under the readout), slim long band on the right */
-  .fr { background: #050506; border-radius: calc(var(--u) * 7); box-shadow: inset 0 0 0 calc(var(--u) * 1.4) #1B1B20, 0 0 0 calc(var(--u) * 1) #000; }
+  .fr svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
   /* pause emblem: flat grey tile with two black bars, sharing the bar's slant */
   .emb { background: #66666B; border-radius: calc(var(--u) * 5); overflow: hidden; box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(0,0,0,.35); }
@@ -33,7 +33,9 @@
 
   /* HP: dark track, white damage trail that catches up late, gradient fill painted against the full bar width */
   .seg { overflow: hidden; background: #2A2A2F; border-radius: calc(var(--u) * 3.5); }
-  .seg.thick { clip-path: polygon(0 0, 100% 0, 100% 38%, calc(100% - var(--u) * 14) 100%, 0 100%); border-radius: calc(var(--u) * 4) 0 0 calc(var(--u) * 4); }
+  .seg.ell { border-radius: calc(var(--u) * 4);
+    clip-path: polygon(0 0, 100% 0, 100% calc(var(--u) * (var(--th) - 3)), calc(100% - var(--u) * 1) calc(var(--u) * (var(--th) - .8)),
+      calc(100% - var(--u) * 3) calc(var(--u) * var(--th)), calc(var(--u) * var(--tw)) calc(var(--u) * var(--th)), calc(var(--u) * (var(--tw) - 4)) 100%, 0 100%); }
   .seg .lag, .seg .fill { position: absolute; left: 0; top: 0; bottom: 0; }
   .seg .lag { background: #F4F4F6; transition: width 1s var(--zzz-ease) .35s; }
   .seg .fill { background: linear-gradient(90deg, #22F03A, #5CFF10 38%, #A8FF00 70%, #E4FF00) 0 0 / calc(var(--u) * var(--W)) 100% no-repeat;
@@ -51,11 +53,13 @@
   .unit.off .hg path { fill: #55555C; }
 
   /* lead readout on the tall black lip ("2711 / 2991" style); the skew of .sk gives the italic */
-  .num { display: flex; align-items: center; gap: calc(var(--u) * 5); white-space: nowrap; color: #fff;
-    font: 400 calc(var(--u) * 20) / 1 var(--zzz-font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums;
-    text-shadow: 0 calc(var(--u) * 1.2) 0 #000; }
-  .num i { font-style: normal; color: #D0D0D6; font-size: .9em; }
-  .num.low b { color: var(--zzz-warn); }
+  .num { display: flex; align-items: center; gap: calc(var(--u) * 4); white-space: nowrap; transform-origin: 0 50%; transform: scaleX(.9);
+    font: 400 calc(var(--u) * 23) / 1 var(--zzz-font-display); letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+    filter: drop-shadow(0 calc(var(--u) * 1.4) 0 #000); }
+  .num b, .num i { font-style: normal; font-weight: 400; color: transparent; -webkit-background-clip: text; background-clip: text;
+    background-image: linear-gradient(180deg, #FFFFFF 0, #FFFFFF 50%, #CDD1D8 54%, #A9AEB7 78%, #8D929C 100%); }
+  .num i { font-size: .82em; }
+  .num.low b { background-image: linear-gradient(180deg, #FFD9C8 0, #FF8A5C 50%, #FF4D00 54%, #C43A00 100%); }
 </style>
 <div class="wrap"><div class="hud"><div class="sk" id="sk"></div></div></div>
 <script>
@@ -65,9 +69,9 @@
 
   // ------------------------------------------------------------------ geometry (un-skewed units, 1050 × 84)
   var LAY = [
-    { pt: [70, 4, 162, 74], hp: { x: 239, y: 10, w: 290, h: 14, thick: 150, th: 34 }, en: { x: 398, y: 30, w: 131, h: 14, t: .37 }, num: [250, 56, 150, 22] },
-    { pt: [556, 7, 102, 41], hp: { x: 664, y: 8, w: 108, h: 13 }, en: { x: 664, y: 30, w: 108, h: 14, t: .4 } },
-    { pt: [784, 7, 102, 41], hp: { x: 892, y: 8, w: 108, h: 13 }, en: { x: 892, y: 30, w: 108, h: 14, t: .4 } }
+    { pt: [77, 9, 161, 66], hp: { x: 251, y: 9, w: 312, h: 14, thick: 149, th: 36 }, en: { x: 410, y: 32, w: 153, h: 14, t: .27 }, num: [247, 57, 140, 20] },
+    { pt: [570, 8, 98, 40], hp: { x: 678, y: 9, w: 105, h: 12 }, en: { x: 678, y: 32, w: 105, h: 14, t: .5 } },
+    { pt: [790, 8, 98, 40], hp: { x: 900, y: 9, w: 105, h: 12 }, en: { x: 900, y: 32, w: 105, h: 14, t: .5 } }
   ];
   function u(n) { return 'calc(var(--u) * ' + n + ')'; }
   function box(cls, x, y, w, h, parent) {
@@ -77,9 +81,12 @@
   }
   var HG = '<svg viewBox="-1.6 -1.6 13.2 15.2"><path d="M0 0h10L5 6zM0 12h10L5 6z" fill="#F0182A" stroke="#000" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/></svg>';
 
-  box('fr', 0, 0, 372, 84);
-  box('fr', 0, 0, 1008, 56);
-  var emb = box('emb', 6, 6, 54, 72); emb.innerHTML = '<i></i><i></i>';
+  // stepped frame as one outline: long band (1013 × 55) + tall lip under the readout (to 386), concave fillet at the step
+  var FR = 'M7 0H1006Q1013 0 1013 7V48Q1013 55 1006 55H393Q386 55 386 62V77Q386 84 379 84H7Q0 84 0 77V7Q0 0 7 0Z';
+  box('fr', 0, 0, 1013, 84).innerHTML = '<svg viewBox="0 0 1013 84"><defs><clipPath id="frc"><path d="' + FR + '"/></clipPath></defs>' +
+    '<path d="' + FR + '" fill="#050506" stroke="#000" stroke-width="2"/>' +
+    '<path d="' + FR + '" fill="none" stroke="#1B1B20" stroke-width="2.8" clip-path="url(#frc)"/></svg>';
+  var emb = box('emb', 9, 9, 55, 66); emb.innerHTML = '<i></i><i></i>';
 
   // one slot per position; agents move between slots when a teammate is tapped (character swap)
   var slots = LAY.map(function (L, i) {
@@ -91,8 +98,10 @@
       g.style.setProperty('--W', L.hp.w); g.appendChild(lag); g.appendChild(f);
       s.segs.push({ w: w, lag: lag, fill: f });
     }
-    if (L.hp.thick) seg('thick', L.hp.thick, L.hp.th);
-    seg('thin', L.hp.w, L.hp.h);
+    if (L.hp.thick) {
+      seg('ell', L.hp.w, L.hp.th);
+      var g = s.unit.lastChild; g.style.setProperty('--th', L.hp.h); g.style.setProperty('--tw', L.hp.thick);
+    } else seg('thin', L.hp.w, L.hp.h);
     s.en = box('en', L.en.x, L.en.y, L.en.w, L.en.h, s.unit);
     s.enF = ZZZ.el('div', 'fill'); s.en.appendChild(s.enF);
     var hs = L.en.h + 8, hw = hs * 13.2 / 15.2;   // two black-outlined triangles, a little taller than the bar
