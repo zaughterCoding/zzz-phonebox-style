@@ -16,7 +16,7 @@ Cassette futurism × acid street style · a 4-page full-screen theme for [PhoneB
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-D8FA00?style=for-the-badge&labelColor=0B0B0D" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Python-3.9%2B-D8FA00?style=for-the-badge&labelColor=0B0B0D&logo=python&logoColor=white" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/Bridge-Zero%20Deps-10C9A0?style=for-the-badge&labelColor=0B0B0D" alt="Zero Deps">
-  <img src="https://img.shields.io/badge/Tests-64%20Passed-B86BFF?style=for-the-badge&labelColor=0B0B0D" alt="64 Offline Tests">
+  <img src="https://img.shields.io/badge/Tests-69%20Passed-B86BFF?style=for-the-badge&labelColor=0B0B0D" alt="69 Offline Tests">
   <img src="https://img.shields.io/badge/Target-Android%20Landscape-FF8A3D?style=for-the-badge&labelColor=0B0B0D&logo=android&logoColor=white" alt="Android Landscape">
 </p>
 
@@ -157,6 +157,7 @@ Cassette futurism × acid street style · a 4-page full-screen theme for [PhoneB
 
 - **Host Data Layer (PhoneBox Agent `:8765`)**: Pushes live `quotas`, `work`, `push`, and `weather` streams into each sandboxed iframe via `window.phonebox.on(...)`.
 - **Local Bridge Layer (`zzz-bridge` `:37280`)**: Because PhoneBox Custom HTML widgets run inside `sandbox="allow-scripts"` `srcdoc` iframes (opaque origin, no `localStorage`, no relative paths), `scripts/bridge.py` serves assets, OFL fonts, ADB battery telemetry, Antigravity quota fallback, NetEase queue/cover-cache/stream proxy, and the desktop preview with `CORS *` + `Private-Network` headers.
+- **One-click start & launcher (`start.bat` → `/launcher/`)**: one double-click creates the configs, builds, runs `adb reverse` and starts the bridge; a web page then manages the PhoneBox address, home profile and connection settings without editing config files.
 - **Static Builder (`scripts/build.py`)**: Injects `tokens.css`, `base.css`, `zzz-core.js`, and `theme.config.json` into every widget's `<!--ZZZ:HEAD-->` marker to produce an import-ready `dist/zzz-pages.json`.
 
 ---
@@ -176,33 +177,226 @@ Cassette futurism × acid street style · a 4-page full-screen theme for [PhoneB
 
 ## 🚀 Quick Start (5 Minutes)
 
-### 1. Clone & Copy Configs
+> All you need is **Python 3.9+** and a phone running PhoneBox. **No commands to type**: double-click `start.bat` and do the rest in your browser.
 
-<details open>
-<summary><b>Windows (PowerShell)</b></summary>
+### Step 1: Get the project
+
+Click **Code → Download ZIP** on GitHub and unzip it, or:
 
 ```powershell
 git clone https://github.com/zaughterCoding/zzz-phonebox-style.git
-cd zzz-phonebox-style
-Copy-Item theme.config.example.json theme.config.json
-Copy-Item .env.example .env
 ```
+
+> No Python yet? Install it from [python.org](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** in the installer.
+
+### Step 2: Double-click `start.bat`
+
+**Double-click `start.bat`** in the project folder (on macOS / Linux run `./start.sh` in a terminal). It will:
+
+1. Create `theme.config.json` and `.env` from the templates on first run;
+2. Build the PhoneBox import bundle `dist/zzz-pages.json`;
+3. Run `adb reverse` if the phone is connected over USB;
+4. Start the local bridge `zzz-bridge` (port `37280`);
+5. Open the **launcher** at <http://127.0.0.1:37280/launcher/> in your browser.
+
+<p align="center"><img src="docs/images/console.jpg" alt="Console window after double-clicking start.bat" width="760"></p>
+
+> [!IMPORTANT]
+> **This console window is the bridge itself: keep it open while you use the theme.** Closing it stops the service, and the phone loses its images, fonts and music.
+> Double-clicking `start.bat` again does not start a second bridge; it just opens the launcher of the one already running.
+
+### Step 3: Configure in the launcher
+
+<p align="center"><img src="docs/images/launcher.jpg" alt="The launcher page" width="760"></p>
+
+The badges at the top show the **bridge / music source / import bundle** status live. On first use, go through it in order:
+
+| Section | What to do |
+|---|---|
+| **01 PhoneBox address** | Check the PhoneBox settings address (default `http://127.0.0.1:8765`) and click **保存并前往 ↗** (save and open) |
+| **02 Home profile** | Set your name and upload an avatar (optional, change it any time) |
+| **03 Connection & build** | Over USB keep the default `http://127.0.0.1:37280`; click **USB 端口映射** (adb reverse) if the mapping wasn't made automatically. For Wi-Fi see [Connect the phone](#3-connect-the-phone-wi-fi--usb) |
+
+### Step 4: Import into PhoneBox
+
+In the PhoneBox settings page you just opened: **Pages → Import** → choose `dist/zzz-pages.json` (or click **下载导入包**, download bundle, in the launcher) → click **OK** when it warns about Custom HTML → **Save**.
+
+A few seconds later the four ZZZ pages appear on the phone 🎉
+
+### Step 5 (optional): Complete the look
+
+| To get | Do this |
+|---|---|
+| Your own NetEase playlists | Click **🎵 网易云配置** in the launcher and bind your playlists, see [NetEase Cloud Music](#4-netease-cloud-music) |
+| The theme's fonts | Run `python scripts/fetch-fonts.py` once (about 1 MB of SIL OFL fonts), then double-click `start.bat` again |
+| The artwork, tickets and scenes from the screenshots | Bring your own local assets, see [Private local assets](#6-private-local-assets-optional--not-included) |
+| Live AI task progress on the phone | See [Report AI task progress](#5-report-ai-task-progress-hooks--webhooks) |
+| A look on the PC first | Click **桌面预览 ↗** (desktop preview) in the launcher, or open <http://127.0.0.1:37280/preview/> |
+
+<details>
+<summary><b>Command-line setup (advanced / without start.bat)</b></summary>
+
+```powershell
+Copy-Item theme.config.example.json theme.config.json   # macOS / Linux: cp
+Copy-Item .env.example .env
+python scripts/fetch-fonts.py        # optional: fonts
+python scripts/build.py              # build dist/zzz-pages.json
+python scripts/bridge.py --mock      # start the bridge (--mock: built-in sample songs)
+```
+
+`start.bat` runs `python scripts/start.py`; extra options go to `bridge.py`:
+
+```powershell
+start.bat --mock            # built-in sample songs
+start.bat --pc              # play through mpv on the PC
+start.bat --no-browser      # don't open the launcher
+start.bat --no-adb          # don't try adb reverse
+```
+
+</details>
+
+---
+
+## 📖 Detailed Guide
+
+### 1. The launcher
+
+The launcher (<http://127.0.0.1:37280/launcher/>) puts day-to-day settings on one page. Everything is written to `theme.config.json`, `.env` or `local-assets/` on this PC, and the page **only accepts local requests**. Opening `http://127.0.0.1:37280/` also redirects here.
+
+| Where | What it does | Saved to |
+|---|---|---|
+| Top badges | Bridge online, current music source (NetEase / sample songs / error), bundle build time | — |
+| Shortcut cards | Open PhoneBox settings, the NetEase setup wizard, the desktop preview | — |
+| **01 PhoneBox address** | Save the PhoneBox agent address and jump to import | `PHONEBOX_URL` in `.env` (also used by `push-task.py`) |
+| **02 Home profile** | Home page name (1–24 chars); upload a PNG / JPG / WebP / GIF avatar (≤ 8 MB) or reset it | `theme.config.json`, `local-assets/ui/avatar-custom.*` |
+| **03 Connection & build** | Change the bridge address the phone uses and rebuild; run `adb reverse` once; download the bundle | `bridge` in `theme.config.json` |
+
+> [!TIP]
+> **Name and avatar changes need no re-import**: the Home page polls the bridge every minute and updates within a minute.
+> **A new bridge address or theme source does**: click 保存并重新构建 (save and rebuild), then import `dist/zzz-pages.json` into PhoneBox again.
+
+---
+
+### 2. Import into PhoneBox
+
+1. Click **PhoneBox ↗** in the launcher (or 保存并前往 in section 01) → **Pages** → **Import**, and choose `dist/zzz-pages.json`.
+2. Click **OK** when PhoneBox warns about Custom HTML (Cancel strips the widgets).
+3. Choose to replace all pages or append, then click **Save**.
+
+> [!IMPORTANT]
+> Page links use **page titles** (`phonebox.goto('ZZZ Quotas')`) because PhoneBox assigns new page IDs on import. If you rename a page in PhoneBox, update `pages` in `theme.config.json`, click 保存并重新构建 in the launcher and import again.
+
+---
+
+### 3. Connect the phone (Wi-Fi & USB)
+
+The pages on the phone load images, fonts and music from `zzz-bridge` on the PC (port `37280`).
+
+<details open>
+<summary><b>Option A: USB (recommended, most stable)</b></summary>
+
+1. Enable USB debugging on the phone, trust this PC and plug it in.
+2. `start.bat` runs `adb reverse` **automatically**. If you replug the phone later, click **USB 端口映射** in launcher section 03.
+3. Keep the default `http://127.0.0.1:37280` in section 03.
+
+To restore the mapping **automatically** after every replug, run the watcher in another window:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\adb-reverse.ps1 -Watch
+```
+
+On macOS / Linux use `scripts/adb-reverse.sh`. If `adb` isn't found, set `ADB_PATH` in `.env` (or pass `-Adb <path to adb.exe>`). PhoneBox only manages its own `tcp:8765` rule and leaves `37280` alone.
 
 </details>
 
 <details>
-<summary><b>macOS / Linux (Bash / Zsh)</b></summary>
+<summary><b>Option B: Wi-Fi</b></summary>
 
-```bash
-git clone https://github.com/zaughterCoding/zzz-phonebox-style.git
-cd zzz-phonebox-style
-cp theme.config.example.json theme.config.json
-cp .env.example .env
-```
+1. Open `.env` in the project root with a text editor, change `BRIDGE_HOST=127.0.0.1` to `BRIDGE_HOST=0.0.0.0`, and allow inbound TCP `37280` in the firewall.
+2. Close the `start.bat` window and double-click it again so the new address takes effect.
+3. In launcher section 03 enter the PC's LAN address (for example `http://192.168.1.20:37280`) and click **保存并重新构建**.
+4. Import `dist/zzz-pages.json` into PhoneBox again.
+
+> On `0.0.0.0` any device on the LAN can reach the assets and playback controls, so use it on trusted networks only; the launcher and NetEase wizard stay local-only. Repeat steps 3–4 if the PC's IP changes (DHCP).
 
 </details>
 
-### 2. Add Your Private Assets (Optional · Not Included)
+**Check**: open `http://127.0.0.1:37280/healthz` in the phone's browser (the PC's IP in Wi-Fi mode). `{"ok": true, ...}` means the link works.
+
+---
+
+### 4. NetEase Cloud Music
+
+<img src="docs/images/ncm-setup.jpg" alt="NetEase Cloud Music local setup wizard" align="right" width="340">
+
+1. **Install the local API once ([Node.js 18+](https://nodejs.org))** from a terminal in the project root:
+   ```powershell
+   cd scripts/ncm-api
+   npm install
+   ```
+   Dependencies stay in `scripts/ncm-api/node_modules/`. Then **double-click `start.bat` again**.
+
+2. **Open the wizard**: click **🎵 网易云配置 ↗** in the launcher (<http://127.0.0.1:37280/ncm/setup>). The bridge starts and manages `NeteaseCloudMusicApi` on `127.0.0.1:3000`; continue once it shows as running:
+   - **01 Sign in**: scan the QR code with the NetEase Music app, or expand the fallback section and paste your browser's `MUSIC_U` cookie.
+   - **02 Choose playlists**: fetch your playlists and pick *night* (shuffle) and *fav* (in order), or paste playlist IDs / share URLs. Leave *fav* empty to use your liked songs; one playlist is enough.
+   - **03 Playback**: choose the quality (`standard` / `higher` / `exhigh` / `lossless`) and output (`phone` / `pc`), then click 保存并立即重载歌单 (save and reload). No restart needed.
+
+3. Back in the launcher, the music badge turns to **网易云** (NetEase) when it's connected.
+
+> 🔒 Login cookies stay in the git-ignored `.env` on your PC and are never sent to the browser or phone. `/ncm/setup` and `/ncm/api/*` are loopback-only.
+
+<br clear="right">
+
+**Playback & caching**
+
+| Feature | Behavior |
+|---|---|
+| **Night playlist (shuffle)** | Random tracks avoiding recent history; the 6 outer slots offer 6 random tracks on tap |
+| **Fav playlist (in order)** | Loops in order; left slots `-1/-2/-3` and right slots `+1/+2/+3` slide with playback |
+| **State persistence** | Queue and position persist in `scripts/zzz_bridge/.state.json` across rotations and widget rebuilds |
+| **Normalized cover cache** | Normalizes rotating `p1–p4.music.126.net` hosts into deduplicated `local-assets/.cover-cache` files, serves versioned `/music/cover/<id>?v=<hash>` URLs, validates image signatures, writes atomically and prunes orphans |
+| **Audio proxy & fallback** | Proxies `Range`-capable audio via `/music/stream/<id>` with 5-minute URL caching; skips region/VIP 30 s previews |
+| **Audio output** | `phone` (default) plays on the phone / Bluetooth; `pc` (or `start.bat --pc`) plays through [mpv](https://mpv.io) on the PC, set `MPV_PATH` in `.env` (*note: the mpv IPC engine is not yet verified end to end*) |
+
+---
+
+### 5. Report AI Task Progress (Hooks & Webhooks)
+
+The Work page merges PhoneBox `work` sessions with push updates under `zzz-task-<agent>` (higher priority; ignored after `work.staleMinutes` of inactivity).
+
+**Using `push-task.py`** (targets the PhoneBox address saved in launcher section 01 by default) (`<agent>`: `antigravity`/`gemini`, `codex`/`gpt`, `claude`):
+
+```powershell
+python scripts/push-task.py codex "Running tests" --step 2 --total 4 --start
+python scripts/push-task.py gemini "Plan complete" --level ok
+python scripts/push-task.py claude "Awaiting review" --level waiting --project zzz-theme
+python scripts/push-task.py codex "Build failed: 2 tests" --level error
+python scripts/push-task.py codex --clear
+```
+
+**Or directly via PhoneBox Webhook**:
+
+```bash
+curl -X POST "http://127.0.0.1:8765/api/push/zzz-task-codex?ttl=3600" \
+  -H "Content-Type: application/json" \
+  -d '{"value":"Running tests","step":2,"total":4,"level":"running","project":"api"}'
+```
+
+| Field | Required | Meaning |
+|---|:---:|---|
+| `value` | ✅ | Stage summary text |
+| `step` / `total` | — | Step counter (e.g. `2 / 4`) |
+| `progress` | — | `0–1` or `0–100` when no step count is given |
+| `level` | — | `ok` / `running` / `waiting` / `warn` / `error` |
+| `project` | — | Project label shown beneath the agent name |
+| `startedAt` | — | Millisecond timestamp for elapsed timer (`--start` sets now) |
+
+> [!TIP]
+> **Banner priority**: `ERROR` (red) > `ACTION` (orange) > `RUNNING` (amber-gold) > `IDLE`. Wire `push-task.py` into Claude Code / Codex hooks or CI scripts for real-time desk alerts. From remote hosts, post to `https://<PC>:8766` using `PHONEBOX_WEBHOOK_KEY`.
+
+---
+
+### 6. Private local assets (optional · not included)
 
 > [!IMPORTANT]
 > This repository does **not** ship any Zenless Zone Zero mindscape art, character portraits, check-in tickets or scene backgrounds (all rights belong to HoYoverse). The full look in the screenshots comes from the author's private `local-assets/` library, which is git-ignored and **never distributed**.
@@ -235,26 +429,11 @@ local-assets/
 > [!TIP]
 > Every item is **optional** — only the missing ones fall back. To use your own file names or paths, edit the matching candidate arrays in `theme.config.json` (see [Replacing Portraits, Artwork & Backgrounds](#replacing-portraits-artwork--backgrounds) below). `local-assets/.cover-cache/` is the NetEase cover cache and is created automatically by the bridge.
 
-### 3. Fetch Fonts, Build & Preview
-
-```powershell
-# 1) Download open-source fonts (optional, ~1 MB, SIL OFL)
-python scripts/fetch-fonts.py
-
-# 2) Build the PhoneBox bundle -> dist/zzz-pages.json
-python scripts/build.py
-
-# 3) Start the bridge with mock songs (omit --mock for NetEase)
-python scripts/bridge.py --mock
-```
-
-Open **<http://127.0.0.1:37280/preview/>** in your desktop browser to explore all 4 pages and test every alert state, then follow the guide below to import into PhoneBox.
+Once the files are in place there's nothing to re-import: reload the phone page or wait for the next rotation. Only changing paths in `theme.config.json` needs a rebuild and re-import.
 
 ---
 
-## 📖 Detailed Guide
-
-### 1. Build Options & Desktop Preview
+### 7. Command-line build & desktop preview
 
 `scripts/build.py` reads `theme.config.json` and writes:
 
@@ -274,126 +453,6 @@ python scripts/build.py --inline                             # Embed inlineAsset
 
 > [!TIP]
 > Jump straight to any page via `/preview/#1`–`#4`. After editing `src/` or `theme.config.json`, re-run `python scripts/build.py` and reload the preview — **no bridge restart required**.
-
----
-
-### 2. Import into PhoneBox
-
-1. Open PhoneBox settings at <http://127.0.0.1:8765> → **Pages** → **Import**, and pick `dist/zzz-pages.json`.
-2. When prompted that the file contains Custom HTML, **click OK** (Cancel strips widget HTML to blank).
-3. Choose **Replace all pages** or **Append**, then click **Save**.
-
-> [!IMPORTANT]
-> Cross-page navigation resolves by **page title** (e.g. `phonebox.goto('ZZZ Quotas')`), since PhoneBox regenerates page IDs on import. If you rename a page inside PhoneBox, update `pages` in `theme.config.json`, rebuild, and re-import.
-
----
-
-### 3. Connect the Phone to the Bridge
-
-Widgets on the phone fetch assets, fonts, and music from `zzz-bridge` (default port `37280`):
-
-<details open>
-<summary><b>Option A: USB Forwarding (Recommended · Most Reliable)</b></summary>
-
-1. Enable **USB debugging** on the phone and authorize this computer.
-2. Start the watcher script (automatically restores forwarding if the cable reconnects):
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\adb-reverse.ps1 -Watch
-   ```
-   Use `scripts/adb-reverse.sh` on macOS / Linux; pass `-Adb <path>` if `adb` is not on `PATH`.
-3. Keep the default `"bridge": "http://127.0.0.1:37280"` in `theme.config.json`.
-
-</details>
-
-<details>
-<summary><b>Option B: Wi-Fi LAN</b></summary>
-
-1. Set `BRIDGE_HOST=0.0.0.0` in `.env` and allow inbound TCP `37280` in your firewall.
-2. Rebuild with your PC's LAN IP (e.g. `192.168.1.20`) and re-import:
-   ```powershell
-   python scripts/build.py --bridge http://192.168.1.20:37280
-   ```
-3. > Listening on `0.0.0.0` exposes playback controls and `assets/` on your LAN; use only on trusted networks.
-
-</details>
-
-**Verify**: Open `http://127.0.0.1:37280/healthz` (or your LAN IP) in the phone's browser and confirm `{"ok": true, ...}`.
-
----
-
-### 4. NetEase Cloud Music
-
-<img src="docs/images/ncm-setup.jpg" alt="NetEase Cloud Music local setup wizard" align="right" width="340">
-
-1. **Install local API dependencies once (Node.js 18+)**:
-   ```powershell
-   cd scripts/ncm-api
-   npm install
-   cd ../..
-   ```
-   Dependencies stay inside `scripts/ncm-api/node_modules/`.
-
-2. **Start the bridge without `--mock`**:
-   ```powershell
-   python scripts/bridge.py
-   ```
-   The bridge automatically starts and manages `NeteaseCloudMusicApi` on `127.0.0.1:3000` (or reuses an existing compatible service).
-
-3. **Open the local setup wizard** at <http://127.0.0.1:37280/ncm/setup> (or click **🎵 网易云配置** in the preview toolbar):
-   - **01 Sign in**: Scan the QR code with the NetEase Music app, or expand the fallback section to paste your browser's `MUSIC_U` cookie.
-   - **02 Choose playlists**: Fetch your playlists to pick *night* (shuffle) and *fav* (sequential), or paste playlist IDs / share URLs. Leaving *fav* blank defaults to your liked songs.
-   - **03 Playback options**: Select audio quality (`standard` / `higher` / `exhigh` / `lossless`) and output engine (`phone` / `pc`), then save to reload immediately.
-
-> 🔒 Login cookies live exclusively in git-ignored `.env` on your PC and are never sent to the browser or phone. `/ncm/setup` and `/ncm/api/*` enforce loopback-only access.
-
-<br clear="right">
-
-**Playback & Caching Architecture**
-
-| Feature | Behavior |
-|---|---|
-| **Night playlist (shuffle)** | Picks random tracks avoiding recent history; outer 6 slots offer 6 random tracks on tap |
-| **Fav playlist (in order)** | Loops sequentially; left slots `-1/-2/-3` and right slots `+1/+2/+3` slide along with playback |
-| **State persistence** | Queue & position persist in `scripts/zzz_bridge/.state.json` across screen rotations and widget rebuilds |
-| **Normalized cover cache** | Normalizes rotating `p1–p4.music.126.net` hosts into deduplicated `local-assets/.cover-cache` files, serves versioned `/music/cover/<id>?v=<hash>` URLs, validates image signatures, writes atomically, and prunes orphaned files on clean reloads |
-| **Audio proxy & fallback** | Proxies `Range`-capable audio via `/music/stream/<id>` with 5-minute URL caching; skips region/VIP 30 s trials automatically |
-| **Audio output** | `MUSIC_ENGINE=phone` (default) plays on the phone/Bluetooth; `MUSIC_ENGINE=pc` (or `--pc`) plays via `mpv` on PC (*note: mpv IPC engine is not yet end-to-end verified on a machine with mpv installed*) |
-
----
-
-### 5. Report AI Task Progress (Hooks & Webhooks)
-
-The Work page merges PhoneBox `work` sessions with push updates under `zzz-task-<agent>` (higher priority; ignored after `work.staleMinutes` of inactivity).
-
-**Using `push-task.py`** (`<agent>`: `antigravity`/`gemini`, `codex`/`gpt`, `claude`):
-
-```powershell
-python scripts/push-task.py codex "Running tests" --step 2 --total 4 --start
-python scripts/push-task.py gemini "Plan complete" --level ok
-python scripts/push-task.py claude "Awaiting review" --level waiting --project zzz-theme
-python scripts/push-task.py codex "Build failed: 2 tests" --level error
-python scripts/push-task.py codex --clear
-```
-
-**Or directly via PhoneBox Webhook**:
-
-```bash
-curl -X POST "http://127.0.0.1:8765/api/push/zzz-task-codex?ttl=3600" \
-  -H "Content-Type: application/json" \
-  -d '{"value":"Running tests","step":2,"total":4,"level":"running","project":"api"}'
-```
-
-| Field | Required | Meaning |
-|---|:---:|---|
-| `value` | ✅ | Stage summary text |
-| `step` / `total` | — | Step counter (e.g. `2 / 4`) |
-| `progress` | — | `0–1` or `0–100` when no step count is given |
-| `level` | — | `ok` / `running` / `waiting` / `warn` / `error` |
-| `project` | — | Project label shown beneath the agent name |
-| `startedAt` | — | Millisecond timestamp for elapsed timer (`--start` sets now) |
-
-> [!TIP]
-> **Banner priority**: `ERROR` (red) > `ACTION` (orange) > `RUNNING` (amber-gold) > `IDLE`. Wire `push-task.py` into Claude Code / Codex hooks or CI scripts for real-time desk alerts. From remote hosts, post to `https://<PC>:8766` using `PHONEBOX_WEBHOOK_KEY`.
 
 ---
 
@@ -432,6 +491,8 @@ Drop files into `assets/` (non-SVG media is git-ignored) and list fallback paths
 ---
 
 ## ⚙️ Configuration Reference
+
+> For everyday changes use the **launcher** (PhoneBox address, home name and avatar, bridge address). The tables below are for editing `theme.config.json` / `.env` by hand; double-click `start.bat` again afterwards.
 
 <details>
 <summary><b><code>theme.config.json</code> Key Fields</b></summary>
@@ -485,12 +546,40 @@ CLI flags (`--host`, `--port`, `--mock`, `--pc`, `--no-ncm-spawn`, `--env <path>
 | `GET` | `/music/cover/<id>?v=<hash>` | NetEase cover proxy with CDN-normalized disk/memory cache |
 | `GET` | `/music/stream/<id>` | Audio stream proxy with `Range` support & 5-min URL cache (mock: synthesized WAV) |
 | `GET` | `/preview/`, `/ncm/setup` | Desktop preview workbench & local-only NetEase wizard |
+| `GET` | `/launcher/`, `/launcher/api/*` | Launcher page and its API (local-only) |
+| `GET` | `/api/profile` | Home profile (name and avatar), polled by the Home page every minute |
 
 </details>
 
 ---
 
 ## ❓ Troubleshooting
+
+<details>
+<summary><b>start.bat closes immediately / says python is not found</b></summary>
+
+- There is no usable Python 3.9+. Install it from [python.org](https://www.python.org/downloads/), tick **Add python.exe to PATH**, and double-click again.
+- `start.bat` prefers the Windows `py -3` launcher, then `python`. On errors the window stays open (`pause`); include its output when you open an issue.
+
+</details>
+
+<details>
+<summary><b>start.bat says "port 37280 is taken by an older bridge" or "already in use"</b></summary>
+
+- Another, older bridge holds port `37280` (for example one you started by hand with `bridge.py`). Close its console window or end that `python.exe` in Task Manager, then double-click `start.bat` again.
+- To run two side by side, pick another port: `start.bat --port 37290` (and point the phone at it, rebuild and re-import).
+- "a bridge is already running … opening its launcher" is normal: the service is already up and the launcher just opens.
+
+</details>
+
+<details>
+<summary><b>The launcher doesn't open</b></summary>
+
+- Open <http://127.0.0.1:37280/launcher/> by hand.
+- Make sure the `start.bat` window is still open and shows no error; closing it stops the service.
+- The launcher only accepts requests from this PC, so opening it from the phone or another computer is refused by design.
+
+</details>
 
 <details>
 <summary><b>Pages are blank after import</b></summary>
@@ -504,9 +593,9 @@ CLI flags (`--host`, `--port`, `--mock`, `--pc`, `--no-ncm-spawn`, `--env <path>
 <summary><b>Only placeholder art loads, fonts look wrong, or Music stays OFFLINE</b></summary>
 
 The phone cannot reach `zzz-bridge`:
-1. Confirm `python scripts/bridge.py` is running on the PC.
-2. USB mode: check `adb reverse --list` for `tcp:37280 tcp:37280`, or run `adb-reverse.ps1 -Watch`.
-3. Wi-Fi mode: verify `BRIDGE_HOST=0.0.0.0`, firewall rule for TCP `37280`, and current LAN IP in `--bridge`.
+1. Make sure the `start.bat` window is still running and the launcher shows the bridge online.
+2. USB mode: click **USB 端口映射** in launcher section 03 (or check `adb reverse --list` for `tcp:37280 tcp:37280`); run `adb-reverse.ps1 -Watch` if you replug often.
+3. Wi-Fi mode: check `BRIDGE_HOST=0.0.0.0` in `.env`, the firewall rule for TCP `37280`, and that launcher section 03 has the PC's current LAN IP (rebuild and re-import after changing it).
 4. Test `http://127.0.0.1:37280/healthz` on the phone browser; run `python scripts/fetch-fonts.py` for OFL fonts.
 
 </details>
@@ -514,7 +603,7 @@ The phone cannot reach `zzz-bridge`:
 <details>
 <summary><b>Music stays on MOCK or QR login reports abnormal environment</b></summary>
 
-- Remove `--mock` when starting `bridge.py` and make sure `npm install` was run inside `scripts/ncm-api`.
+- Don't start with `--mock`, and make sure `npm install` was run in `scripts/ncm-api` (double-click `start.bat` again afterwards). Hover the launcher's music badge to see the exact error.
 - `MUSIC_SOURCE=auto` requires both a reachable NCM API and at least one playlist ID or UID.
 - If QR login fails, expand the `MUSIC_U` cookie login option on `/ncm/setup` and paste the cookie from `music.163.com`.
 
@@ -535,20 +624,22 @@ The phone cannot reach `zzz-bridge`:
 
 ```text
 zzz-phonebox-style/
-├─ theme.config.example.json    Theme config template (copy to theme.config.json, git-ignored)
-├─ .env.example                 Bridge env template (copy to .env, secrets, git-ignored)
+├─ start.bat / start.sh         One-click start: configs → build → adb reverse → bridge → launcher
+├─ theme.config.example.json    Theme config template (copied to theme.config.json on first start, git-ignored)
+├─ .env.example                 Bridge env template (copied to .env on first start, secrets, git-ignored)
 ├─ src/
 │  ├─ shared/                   tokens.css · base.css · zzz-core.js
 │  ├─ widgets/*.html            4 Custom HTML widget sources
 │  └─ pages/*.layout.json       PhoneBox 12×6 page grids
 ├─ scripts/
+│  ├─ start.py                  Entry point behind start.bat / start.sh
 │  ├─ build.py                  Bundles dist/zzz-pages.json
-│  ├─ bridge.py & zzz_bridge/   Bridge server: assets, cover cache, stream proxy, mpv, telemetry, NCM wizard
+│  ├─ bridge.py & zzz_bridge/   Bridge server: launcher page, assets, cover cache, stream proxy, mpv, telemetry, NCM wizard
 │  ├─ ncm-api/                  Local NeteaseCloudMusicApi runner (npm install once)
 │  ├─ push-task.py / .sh        AI task push helper
 │  ├─ adb-reverse.ps1 / .sh     USB port forwarding & auto-reconnect watcher
 │  ├─ fetch-fonts.py            SIL OFL font downloader
-│  └─ test_*.py                 64 offline unit tests
+│  └─ test_*.py                 69 offline unit tests
 ├─ preview/index.html           Desktop preview workbench
 ├─ mock/                        Sample data for desktop preview
 ├─ assets/                      Original SVG placeholders (your custom media is git-ignored)
