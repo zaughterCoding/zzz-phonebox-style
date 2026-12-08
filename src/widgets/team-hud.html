@@ -47,8 +47,8 @@
   .en .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; transition: width .6s var(--zzz-ease), background .3s;
     background: linear-gradient(90deg, #6E6E75, #8A8A91); }
   .unit.ready .en .fill { background: linear-gradient(90deg, #FF2F86, #F23CB0 55%, #B44CFF); box-shadow: 0 0 calc(var(--u) * 4) rgba(255,60,170,.55); }
-  .hg { z-index: 2; transform: skewX(var(--sk)); background: #000; border-radius: calc(var(--u) * 2.5); display: grid; place-items: center; }
-  .hg svg { width: 74%; height: 84%; }
+  .hg { z-index: 2; transform: skewX(var(--sk)); }
+  .hg svg { display: block; width: 100%; height: 100%; }
   .unit.off .hg path { fill: #55555C; }
 
   /* lead readout on the tall black lip ("2711 / 2991" style); the skew of .sk gives the italic */
@@ -66,9 +66,9 @@
 
   // ------------------------------------------------------------------ geometry (un-skewed units, 1040 × 84)
   var LAY = [
-    { pt: [70, 4, 162, 74], hp: { x: 239, y: 10, w: 290, h: 14, thick: 150, th: 34 }, en: { x: 398, y: 30, w: 150, h: 14, t: .32 }, num: [250, 56, 150, 22] },
-    { pt: [556, 7, 102, 41], hp: { x: 664, y: 8, w: 120, h: 13 }, en: { x: 664, y: 30, w: 104, h: 14, t: .42 } },
-    { pt: [778, 7, 102, 41], hp: { x: 886, y: 8, w: 118, h: 13 }, en: { x: 886, y: 30, w: 104, h: 14, t: .42 } }
+    { pt: [70, 4, 162, 74], hp: { x: 239, y: 10, w: 290, h: 14, thick: 150, th: 34 }, en: { x: 398, y: 30, w: 131, h: 14, t: .37 }, num: [250, 56, 150, 22] },
+    { pt: [556, 7, 102, 41], hp: { x: 664, y: 8, w: 108, h: 13 }, en: { x: 664, y: 30, w: 108, h: 14, t: .4 } },
+    { pt: [784, 7, 102, 41], hp: { x: 892, y: 8, w: 108, h: 13 }, en: { x: 892, y: 30, w: 108, h: 14, t: .4 } }
   ];
   function u(n) { return 'calc(var(--u) * ' + n + ')'; }
   function box(cls, x, y, w, h, parent) {
@@ -76,10 +76,10 @@
     d.style.left = u(x); d.style.top = u(y); d.style.width = u(w); d.style.height = u(h);
     (parent || sk).appendChild(d); return d;
   }
-  var HG = '<svg viewBox="0 0 10 12"><path d="M1 .5h8L5 6zM1 11.5h8L5 6z" fill="#F0182A"/></svg>';
+  var HG = '<svg viewBox="0 0 10 12" preserveAspectRatio="none"><path d="M0 0h10L5 6zM0 12h10L5 6z" fill="#F0182A"/></svg>';
 
   box('fr', 0, 0, 372, 84);
-  box('fr', 0, 0, 1012, 56);
+  box('fr', 0, 0, 1008, 56);
   var emb = box('emb', 6, 6, 54, 72); emb.innerHTML = '<i></i><i></i>';
 
   // one slot per position; agents move between slots when a teammate is tapped (character swap)
@@ -96,8 +96,8 @@
     seg('thin', L.hp.w, L.hp.h);
     s.en = box('en', L.en.x, L.en.y, L.en.w, L.en.h, s.unit);
     s.enF = ZZZ.el('div', 'fill'); s.en.appendChild(s.enF);
-    var hs = L.en.h + 5;
-    box('hg', L.en.x + L.en.w * L.en.t - hs * .45, L.en.y - 2.5, hs * .9, hs, s.unit).innerHTML = HG;
+    var hs = L.en.h + 4;   // two bare triangles, a little taller than the bar
+    box('hg', L.en.x + L.en.w * L.en.t - hs * .35, L.en.y - 2, hs * .7, hs, s.unit).innerHTML = HG;
     if (L.num) { s.num = box('num', L.num[0], L.num[1], L.num[2], L.num[3], s.unit); }
     if (i > 0) s.pt.onclick = function () { swap(i); };
     return s;
