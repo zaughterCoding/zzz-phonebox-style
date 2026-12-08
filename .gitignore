@@ -24,6 +24,10 @@ assets/**/*.json
 assets/fonts/*.ttf
 assets/fonts/*.woff2
 assets/vendor/*.js
+# original agent portraits are part of the theme and tracked
+!assets/agents/*.jpeg
+!assets/agents/*.jpg
+!assets/agents/*.png
 
 # local-only private material library (never commit or redistribute)
 local-assets/
