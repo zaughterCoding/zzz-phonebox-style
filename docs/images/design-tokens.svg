@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 270" width="1120" height="270" role="img" aria-label="ZZZ PhoneBox Design System Tokens">
+  <defs>
+    <pattern id="diag" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="12" stroke="#151519" stroke-width="4"/>
+    </pattern>
+    <linearGradient id="hpGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#88FF00"/>
+      <stop offset="100%" stop-color="#D8FA00"/>
+    </linearGradient>
+    <linearGradient id="enGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5B9BFF"/>
+      <stop offset="100%" stop-color="#B86BFF"/>
+    </linearGradient>
+    <linearGradient id="questGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFE200"/>
+      <stop offset="100%" stop-color="#FF8800"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer frame -->
+  <rect x="2" y="2" width="1116" height="266" rx="18" fill="#0B0B0D" stroke="#2E2E34" stroke-width="2"/>
+  <rect x="2" y="2" width="1116" height="266" rx="18" fill="url(#diag)" opacity="0.65"/>
+
+  <!-- Top header bar -->
+  <path d="M 24 22 L 240 22 L 228 48 L 12 48 Z" fill="#D8FA00"/>
+  <text x="30" y="40" font-family="'Segoe UI', Arial, sans-serif" font-weight="900" font-style="italic" font-size="14" fill="#0B0B0D" letter-spacing="1.2">VISUAL TOKENS // 01</text>
+  <text x="256" y="40" font-family="Consolas, 'Courier New', monospace" font-weight="700" font-size="13" fill="#9A9AA2">src/shared/tokens.css  ·  skew -12°  ·  3px ink stroke</text>
+  <text x="1092" y="40" text-anchor="end" font-family="Consolas, 'Courier New', monospace" font-weight="700" font-size="12" fill="#5C5C64">CASSETTE FUTURISM × ACID STREET</text>
+
+  <!-- Row 1: 7 core swatches -->
+  <g transform="translate(24, 66)">
+    <!-- 1. Acid -->
+    <g transform="translate(0, 0)">
+      <rect width="144" height="96" rx="12" fill="#18181C" stroke="#2E2E34" stroke-width="1.5"/>
+      <rect x="10" y="10" width="124" height="42" rx="7" fill="#D8FA00" stroke="#000" stroke-width="2"/>
+      <text x="12" y="70" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#F2F2F4">--zzz-acid</text>
+      <text x="12" y="86" font-family="Consolas, monospace" font-size="11" fill="#9A9AA2">#D8FA00 · Primary</text>
+    </g>
+    <!-- 2. Warn -->
+    <g transform="translate(154, 0)">
+      <rect width="144" height="96" rx="12" fill="#18181C" stroke="#2E2E34" stroke-width="1.5"/>
+      <rect x="10" y="10" width="124" height="42" rx="7" fill="#FF4D00" stroke="#000" stroke-width="2"/>
+      <text x="12" y="70" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#F2F2F4">--zzz-warn</text>
+      <text x="12" y="86" font-family="Consolas, monospace" font-size="11" fill="#9A9AA2">#FF4D00 · Alert</text>
+    </g>
+    <!-- 3. Canvas -->
+    <g transform="translate(308, 0)">
+      <rect width="144" height="96" rx="12" fill="#18181C" stroke="#2E2E34" stroke-width="1.5"/>
+      <rect x="10" y="10" width="124" height="42" rx="7" fill="#0B0B0D" stroke="#3A3A44" stroke-width="2"/>
+      <text x="12" y="70" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#F2F2F4">--zzz-bg</text>
+      <text x="12" y="86" font-family="Consolas, monospace" font-size="11" fill="#9A9AA2">#0B0B0D · Canvas</text>
+    </g>
+    <!-- 4. Card -->
+    <g transform="translate(462, 0)">
+      <rect width="144" height="96" rx="12" fill="#18181C" stroke="#2E2E34" stroke-width="1.5"/>
+      <rect x="10" y="10" width="124" height="42" rx="7" fill="#222226" stroke="#000" stroke-width="2"/>
+      <text x="12" y="70" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#F2F2F4">--zzz-card</text>
+      <text x="12" y="86" font-family="Consolas, monospace" font-size="11" fill="#9A9AA2">#18181C · Surface</text>
+    </g>
+    <!-- 5. Gemini -->
+    <g transform="translate(616, 0)">
+      <rect width="144" height="96" rx="12" fill="#18181C" stroke="#2E2E34" stroke-width="1.5"/>
+      <rect x="10" y="10" width="124" height="42" rx="7" fill="#B86BFF" stroke="#000" stroke-width="2"/>
+      <text x="12" y="70" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#F2F2F4">--zzz-gemini</text>
+      <text x="12" y="86" font-family="Consolas, monospace" font-size="11" fill="#9A9AA2">#B86BFF · Gemini</text>
+    </g>
+    <!-- 6. GPT -->
+    <g transform="translate(770, 0)">
+      <rect width="144" height="96" rx="12" fill="#18181C" stroke="#2E2E34" stroke-width="1.5"/>
+      <rect x="10" y="10" width="124" height="42" rx="7" fill="#10C9A0" stroke="#000" stroke-width="2"/>
+      <text x="12" y="70" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#F2F2F4">--zzz-gpt</text>
+      <text x="12" y="86" font-family="Consolas, monospace" font-size="11" fill="#9A9AA2">#10C9A0 · GPT</text>
+    </g>
+    <!-- 7. Claude -->
+    <g transform="translate(924, 0)">
+      <rect width="144" height="96" rx="12" fill="#18181C" stroke="#2E2E34" stroke-width="1.5"/>
+      <rect x="10" y="10" width="124" height="42" rx="7" fill="#FF8A3D" stroke="#000" stroke-width="2"/>
+      <text x="12" y="70" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#F2F2F4">--zzz-claude</text>
+      <text x="12" y="86" font-family="Consolas, monospace" font-size="11" fill="#9A9AA2">#FF8A3D · Claude</text>
+    </g>
+  </g>
+
+  <!-- Row 2: HUD gradient gauges + Typography strip -->
+  <g transform="translate(24, 178)">
+    <!-- HP Bar -->
+    <rect x="0" y="0" width="340" height="68" rx="12" fill="#18181C" stroke="#2E2E34" stroke-width="1.5"/>
+    <text x="16" y="24" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#D8FA00">5H SESSION QUOTA  //  HP BAR</text>
+    <path d="M 22 36 L 324 36 L 318 54 L 16 54 Z" fill="#0B0B0D" stroke="#000" stroke-width="2"/>
+    <path d="M 24 38 L 246 38 L 241 52 L 19 52 Z" fill="url(#hpGrad)"/>
+    <text x="316" y="24" text-anchor="end" font-family="Consolas, monospace" font-size="11" fill="#9A9AA2">#88FF00 → #D8FA00</text>
+
+    <!-- Energy Bar -->
+    <rect x="356" y="0" width="340" height="68" rx="12" fill="#18181C" stroke="#2E2E34" stroke-width="1.5"/>
+    <text x="372" y="24" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#B86BFF">7D WEEKLY QUOTA  //  ENERGY BAR</text>
+    <path d="M 378 36 L 680 36 L 674 54 L 372 54 Z" fill="#0B0B0D" stroke="#000" stroke-width="2"/>
+    <path d="M 380 38 L 626 38 L 621 52 L 375 52 Z" fill="url(#enGrad)"/>
+    <text x="672" y="24" text-anchor="end" font-family="Consolas, monospace" font-size="11" fill="#9A9AA2">#5B9BFF → #B86BFF</text>
+
+    <!-- Quest Banner + Fonts -->
+    <rect x="712" y="0" width="356" height="68" rx="12" fill="#18181C" stroke="#2E2E34" stroke-width="1.5"/>
+    <text x="728" y="24" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#FFB000">QUEST BANNER  //  OFL TYPEFACE</text>
+    <path d="M 734 36 L 878 36 L 872 54 L 728 54 Z" fill="url(#questGrad)" stroke="#000" stroke-width="2"/>
+    <text x="802" y="49" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-weight="900" font-style="italic" font-size="11" fill="#0B0B0D">RUNNING</text>
+    <text x="892" y="43" font-family="'Segoe UI', Arial, sans-serif" font-weight="800" font-size="11" fill="#F2F2F4">Russo One · Chakra Petch</text>
+    <text x="892" y="57" font-family="Consolas, monospace" font-size="10.5" fill="#9A9AA2">JetBrains Mono (SIL OFL)</text>
+  </g>
+</svg>

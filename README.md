@@ -1,604 +1,557 @@
 <div align="center">
 
-<img src="docs/images/logo.png" width="180" alt="zzz-phonebox-style logo">
+<img src="docs/images/logo.png" width="164" alt="zzz-phonebox-style logo">
 
 # zzz-phonebox-style
 
-**把一台闲置的横屏安卓手机，变成「新艾利都」风格的 AI 工作站副屏**
+**把一台闲置的横屏安卓手机，变成「新艾利都」风格的 AI 工作站桌面副屏**
 
-磁带未来主义 × 街头酸性风 · 为 [PhoneBox](https://github.com/ersinkoc/phonebox) 打造的 4 页主题
+磁带未来主义 × 街头酸性黄绿 · 为 [PhoneBox](https://github.com/ersinkoc/phonebox) 打造的 4 页全屏交互主题
 
-简体中文 · [English](README.en.md)
+<p>
+  <a href="README.md"><b>简体中文</b></a> &nbsp;·&nbsp; <a href="README.en.md">English</a>
+</p>
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-D8FA00?style=flat-square&labelColor=0B0B0D)](LICENSE)
-![Python](https://img.shields.io/badge/python-3.9%2B-D8FA00?style=flat-square&labelColor=0B0B0D&logo=python&logoColor=white)
-![Zero deps](https://img.shields.io/badge/bridge-stdlib%20only-D8FA00?style=flat-square&labelColor=0B0B0D)
-![Platform](https://img.shields.io/badge/phone-Android%20landscape-D8FA00?style=flat-square&labelColor=0B0B0D&logo=android&logoColor=white)
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-D8FA00?style=for-the-badge&labelColor=0B0B0D" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-D8FA00?style=for-the-badge&labelColor=0B0B0D&logo=python&logoColor=white" alt="Python 3.9+">
+  <img src="https://img.shields.io/badge/Bridge-Zero%20Deps-10C9A0?style=for-the-badge&labelColor=0B0B0D" alt="Zero Deps">
+  <img src="https://img.shields.io/badge/Tests-64%20Passed-B86BFF?style=for-the-badge&labelColor=0B0B0D" alt="64 Offline Tests">
+  <img src="https://img.shields.io/badge/Target-Android%20Landscape-FF8A3D?style=for-the-badge&labelColor=0B0B0D&logo=android&logoColor=white" alt="Android Landscape">
+</p>
 
-<img src="docs/images/overview.jpg" alt="四个页面总览：主页 / 能量槽 / 音像店 / 委托" width="100%">
+<p>
+  <a href="#-页面实机预览">页面预览</a> &nbsp;·&nbsp;
+  <a href="#-核心特性">核心特性</a> &nbsp;·&nbsp;
+  <a href="#-系统架构">系统架构</a> &nbsp;·&nbsp;
+  <a href="#-快速开始5-分钟上手">快速开始</a> &nbsp;·&nbsp;
+  <a href="#-详细配置指南">详细指南</a> &nbsp;·&nbsp;
+  <a href="#-视觉规范与自定义">视觉规范</a> &nbsp;·&nbsp;
+  <a href="#-常见问题">常见问题</a>
+</p>
+
+<br>
+
+<img src="docs/images/overview.jpg" alt="zzz-phonebox-style 四页实机总览：主页终端 / 三人小队能量槽 / 唱针音像店 / HDD 委托板" width="100%">
+
+<sub>▲ 实机预览总览：<b>01 主页终端</b> · <b>02 三人小队能量槽</b> · <b>03 唱针音像店（网易云）</b> · <b>04 HDD 委托任务板</b></sub>
 
 </div>
 
+<br>
+
 > [!NOTE]
-> 本项目是**非官方同人风格主题**，视觉灵感来自《绝区零》，与米哈游 / HoYoverse 无任何关联。
-> 页面组件**不包含**任何游戏官方美术或字体；角色、海报、店铺背景都是原创 SVG。项目图标是同人插画，其中出现的「绝区零」标志及相关商标归 HoYoverse 所有。
-> 你放进 `assets/` 的图片、视频默认被 git 忽略，不会被提交。README 中的截图均使用仓库自带的占位素材。
+> **声明与素材说明**
+> - 本项目为**非官方同人风格主题**，视觉灵感来自《绝区零》（Zenless Zone Zero），与米哈游 / HoYoverse 无任何关联。
+> - 仓库源码与随库分发的占位素材**不包含**任何游戏官方美术或受版权保护的字体（默认角色、海报与店铺背景均为原创 SVG；项目图标为同人插画，其中出现的游戏标识归 HoYoverse 所有）。
+> - 上方及下文实机截图展示了接入个人本地素材库（`local-assets/`，默认被 `.gitignore` 忽略、不随仓库分发）与网易云歌单后的完整效果；未放置私有素材时，组件会自动平滑回退至仓库自带的原创 SVG 占位图。
 
 ---
 
-## 目录
-
-- [功能特性](#功能特性)
-- [页面一览](#页面一览)
-- [工作原理](#工作原理)
-- [环境要求](#环境要求)
-- [快速开始（5 分钟）](#快速开始5-分钟)
-- [详细教程](#详细教程)
-  - [1. 构建与桌面预览](#1-构建与桌面预览)
-  - [2. 导入 PhoneBox](#2-导入-phonebox)
-  - [3. 让手机连上辅助服务](#3-让手机连上辅助服务)
-  - [4. 接入网易云音乐](#4-接入网易云音乐)
-  - [5. 上报 AI 任务进度](#5-上报-ai-任务进度)
-  - [6. 替换角色与素材](#6-替换角色与素材)
-- [配置参考](#配置参考)
-- [常见问题](#常见问题)
-- [项目结构](#项目结构)
-- [开发与测试](#开发与测试)
-- [安全说明](#安全说明)
-- [致谢与许可](#致谢与许可)
-
----
-
-## 功能特性
-
-- 🎞️ **4 个全屏页面**：主页终端、AI 额度能量槽、唱片音像店、HDD 委托任务卡，适配 PhoneBox 的 12×6 横屏网格，远距离可读、可触控。
-- ⚡ **AI 额度可视化**：Gemini（Antigravity）/ GPT（Codex）/ Claude 三人小队，5 小时额度作「HP」，7 天额度作「能量」，低于 20% 自动告警。
-- 📋 **AI 工作进度看板**：读取 PhoneBox 的 `work` 会话，并支持脚本 / webhook 上报阶段、步骤和进度条。
-- 💿 **网易云音乐播放器**：扫码登录、两个歌单（随机 / 顺序）、六盘位唱片、播放进度跨组件重建续播；可在手机或电脑（mpv）出声。
-- 🔋 **手机遥测**：通过 ADB 读取电量显示为「Lv.」等级，充电 / 低电量有不同状态。
-- 🎨 **一处改色，全局生效**：所有颜色、描边、斜切角度、字体都集中在 `src/shared/tokens.css`。
-- 🪶 **零依赖**：构建脚本与辅助服务只用 Python 3.9+ 标准库，无需 `pip install`。
-- 🛟 **优雅降级**：辅助服务离线时图片回退占位图、音乐页进入「无桥预览」，每 10 秒自动重连。
-
-## 页面一览
-
-| | 页面 | 内容 |
-|---|---|---|
-| 🏠 | **ZZZ Home** 新艾利都终端 | 影画展台（随机轮换）、用户胶囊（手机电量 = Lv.）、三个 AI 额度胶囊、月度签到票根时钟、天气卡、底部跳转栏 |
-| ⚡ | **ZZZ Quotas** 三人小队能量槽 | 战斗 HUD 风格的额度条、三个斜切角色展台、重置倒计时、主力自动轮换建议 |
-| 💿 | **ZZZ Music** 唱针音像店 | `夜鹿歌单` 随机 6 盘位、`喜爱歌单` 前后各 3 首，中央唱盘与播放控制 |
-| 📋 | **ZZZ Work** HDD 委托任务卡 | 状态横幅（IDLE / RUNNING / ACTION / ERROR）、每个 AI 的阶段与进度 |
+## ✨ 核心特性
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/home.jpg" alt="主页"><br><sub><b>主页</b>：左侧票根时钟 + 天气，右侧影画展台</sub></td>
-    <td width="50%"><img src="docs/images/quotas.jpg" alt="能量槽"><br><sub><b>能量槽</b>：顶部 HUD + 三人展台 + 重置时间</sub></td>
+    <td width="50%" valign="top">
+      <h3>🎞️ 4 页全屏横屏终端</h3>
+      专为 PhoneBox <b>12×6 横屏网格</b>打造：主页终端、AI 额度战斗 HUD、六盘位音像店、HDD 委托任务卡，远距离高对比可读、支持触控切页与交互。
+    </td>
+    <td width="50%" valign="top">
+      <h3>⚡ 三人小队 AI 额度监控</h3>
+      同时追踪 <b>Gemini (Antigravity)</b>、<b>GPT (Codex)</b>、<b>Claude</b>：5 小时会话额度映射为「HP 条」，7 天周额度映射为「能量条」，低于 20% 自动切入告警态并给出主力轮换建议。
+    </td>
   </tr>
   <tr>
-    <td><img src="docs/images/music.jpg" alt="音像店"><br><sub><b>音像店</b>：六盘位 + 中央唱盘（图为 Mock 歌曲）</sub></td>
-    <td><img src="docs/images/work.jpg" alt="委托"><br><sub><b>委托</b>：Claude 等待审查 → 橙色 ACTION 横幅</sub></td>
+    <td width="50%" valign="top">
+      <h3>💿 网易云六盘位音像店</h3>
+      内置本机扫码 / Cookie 配置向导、双歌单模式（随机 6 盘位 / 顺序 ±3 盘位）、本地封面规范去重缓存与音频代理、跨组件重建续播，支持手机直出或电脑 <code>mpv</code> 播放。
+    </td>
+    <td width="50%" valign="top">
+      <h3>📋 HDD 联合委托进度板</h3>
+      自动融合 PhoneBox <code>work</code> 会话与外部脚本 / AI Hooks 推送的阶段、步骤条与状态等级，顶栏横幅按优先级在 <b>IDLE / RUNNING / ACTION / ERROR</b> 之间实时切换。
+    </td>
   </tr>
   <tr>
-    <td><img src="docs/images/quotas-low.jpg" alt="额度告警"><br><sub>额度低于 20% 时卡片转为橙红警示态</sub></td>
-    <td><img src="docs/images/work-error.jpg" alt="委托报错"><br><sub>任一 AI 上报 <code>error</code> → 红色 ERROR 横幅</sub></td>
+    <td width="50%" valign="top">
+      <h3>🔋 ADB 手机遥测与额度兜底</h3>
+      通过 ADB 读取手机电量显示为主页绳匠 <code>Lv.</code> 等级（区分充电与低电态）；当 PhoneBox 未提供 Antigravity 额度时，由桥接服务调用本地 <code>agy</code> CLI 自动补全。
+    </td>
+    <td width="50%" valign="top">
+      <h3>🪶 零外部依赖 & 优雅降级</h3>
+      构建脚本与 <code>zzz-bridge</code> 仅依赖 <b>Python 3.9+ 标准库</b>，无需 <code>pip install</code>；桥接离线时图片回退占位图、音乐页自动切换「无桥预览」并每 10 秒静默重连。
+    </td>
   </tr>
 </table>
 
-## 工作原理
+---
 
-```mermaid
-flowchart LR
-  subgraph P["📱 安卓手机（横屏）· PhoneBox App"]
-    W["4 个页面<br/>Custom HTML 组件（沙箱 iframe）"]
-  end
-  subgraph PC["💻 电脑"]
-    A["PhoneBox agent :8765<br/>额度 · AI 会话 · push · 天气"]
-    B["zzz-bridge :37280<br/>scripts/bridge.py"]
-    N["NeteaseCloudMusicApi :3000"]
-    T["ADB 电量 / Antigravity CLI"]
-  end
-  A -- "phonebox.on(...)" --> W
-  W -- "fetch 素材 / 字体 / 音乐<br/>（USB adb reverse 或 Wi-Fi）" --> B
-  B --> N
-  B --> T
-  S["push-task.py / curl / AI hooks"] -- "/api/push" --> A
-```
+## 🖼️ 页面实机预览
 
-- **页面数据**（额度、AI 会话、push 上报、天气）由 PhoneBox 推给组件。
-- **素材、字体、音乐**由本仓库的辅助服务 *zzz-bridge* 提供。组件运行在 `sandbox="allow-scripts"` 的 iframe 中，没有 `localStorage`、不能用相对路径，所以需要这个服务。
-- `scripts/build.py` 会把 `tokens.css`、`base.css`、`zzz-core.js` 注入每个组件，生成可直接导入 PhoneBox 的 `dist/zzz-pages.json`。
+### 四大核心页面
 
-## 环境要求
+| 编号 | 页面名称 | 核心模块与交互 |
+|:---:|---|---|
+| **01** | **ZZZ Home** · 新艾利都终端 | 影画轮播背景（支持一键切换）、用户胶囊（ADB 电量映射 `Lv.`）、三 AI 额度胶囊、月度签到票根时钟、天气卡、底部导航栏 |
+| **02** | **ZZZ Quotas** · 三人小队能量槽 | 战斗 HUD 风格双窗口血条/能量条、三人斜切角色展台、重置倒计时、主力低于阈值自动推荐轮换、邦布 Eous 展框 |
+| **03** | **ZZZ Music** · 唱针音像店 | 左半屏音像店场景、右半屏双歌单切页（`夜鹿歌单` 随机 6 盘 / `喜爱歌单` 顺序 ±3 盘）、中央旋转黑胶与播控按键 |
+| **04** | **ZZZ Work** · HDD 委托任务卡 | 顶部高辨识度状态横幅、委托人/目标概览、三 AI 实时阶段/耗时/进度条、底部小队在线状态条 |
 
-| 必需 | 说明 |
-|---|---|
-| 一台横屏安卓手机 | 已安装 [PhoneBox](https://github.com/ersinkoc/phonebox)，电脑端 agent 正常运行（设置页 `http://127.0.0.1:8765`） |
-| Python **3.9+** | 构建与辅助服务只用标准库 |
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/images/home.jpg" alt="ZZZ Home 新艾利都终端">
+      <br><sub><b>01 · ZZZ Home（主页终端）</b>：左侧月度票根时钟 + 天气，右侧全幅影画轮播，顶栏实时显示电量等级与三 AI 额度</sub>
+    </td>
+    <td width="50%">
+      <img src="docs/images/quotas.jpg" alt="ZZZ Quotas 三人小队能量槽">
+      <br><sub><b>02 · ZZZ Quotas（能量槽）</b>：战斗 HUD 血条（5h）+ 能量条（7d）、三角色斜切展台、重置倒计时与主力自动路由</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/images/music.jpg" alt="ZZZ Music 唱针音像店">
+      <br><sub><b>03 · ZZZ Music（音像店）</b>：接入网易云真实歌单与本地封面缓存，点击任意外圈唱片即刻切歌，中央黑胶同步旋转</sub>
+    </td>
+    <td width="50%">
+      <img src="docs/images/work.jpg" alt="ZZZ Work HDD 委托任务卡">
+      <br><sub><b>04 · ZZZ Work（委托板）</b>：Claude 等待审查时顶栏自动切为橙色 <code>ACTION</code> 告警横幅，逐行显示任务进度</sub>
+    </td>
+  </tr>
+</table>
 
-| 可选 | 用途 |
-|---|---|
-| [ADB](https://developer.android.com/tools/releases/platform-tools)（platform-tools） | USB 端口映射、读取手机电量 |
-| [Node.js](https://nodejs.org) 18+ | 运行本地 NeteaseCloudMusicApi（接入网易云时需要） |
-| [mpv](https://mpv.io) | 让电脑而不是手机出声（`MUSIC_ENGINE=pc`） |
-| Antigravity CLI（`agy`） | PhoneBox 未提供 Antigravity 额度时由辅助服务补充 |
+### 动态状态与告警反馈
 
-## 快速开始（5 分钟）
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/images/quotas-low.jpg" alt="额度低于 20% 告警态">
+      <br><sub><b>低额度告警态</b>：任一 AI 剩余额度低于 20% 时，HUD 与角色展台自动切换橙红警示边框并提示切主力</sub>
+    </td>
+    <td width="50%">
+      <img src="docs/images/work-running.jpg" alt="全部运行态 RUNNING 横幅">
+      <br><sub><b>全部运行态（RUNNING）</b>：所有 AI 正常执行委托时，顶栏展示标志性明黄扫光横幅与实时步骤进度条</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/images/work-error.jpg" alt="委托异常 ERROR 横幅">
+      <br><sub><b>异常拦截态（ERROR）</b>：任一 AI 上报 <code>error</code> 时，顶栏瞬间转为红色异常横幅并高亮定位报错项</sub>
+    </td>
+    <td width="50%">
+      <img src="docs/images/preview.jpg" alt="桌面交互式预览工作台">
+      <br><sub><b>桌面预览工作台（/preview/）</b>：1:1 模拟 PhoneBox 12×6 网格与沙箱协议，顶部可一键切换场景与测试各状态</sub>
+    </td>
+  </tr>
+</table>
 
-> 以下命令均在**仓库根目录**的 PowerShell 中执行；macOS / Linux 把 `Copy-Item` 换成 `cp` 即可。
+---
 
-**① 克隆并复制配置**
+## 🏗️ 系统架构
+
+<div align="center">
+  <img src="docs/images/architecture.svg" alt="zzz-phonebox-style 系统架构图" width="100%">
+</div>
+
+<br>
+
+- **宿主推送层（PhoneBox Agent `:8765`）**：负责通过 `window.phonebox.on(...)` 向沙箱 iframe 推送 `quotas`、`work`、`push` 与 `weather` 实时数据。
+- **本地桥接层（`zzz-bridge` `:37280`）**：PhoneBox 的 Custom HTML 组件运行在 `sandbox="allow-scripts"` 的 `srcdoc` iframe（opaque origin）中，没有 `localStorage` 且无法使用相对路径。`scripts/bridge.py` 提供带 `CORS *` 与 `Private-Network` 响应头的统一本地服务，承载静态素材、OFL 字体、ADB 电量、Antigravity 额度兜底、网易云队列/封面缓存/音频流代理与桌面预览。
+- **构建产物（`scripts/build.py`）**：将 `tokens.css`、`base.css`、`zzz-core.js` 及 `theme.config.json` 内联注入到每个组件的 `<!--ZZZ:HEAD-->`，一键生成可导入 PhoneBox 的 `dist/zzz-pages.json`。
+
+---
+
+## 📋 环境要求
+
+| 类别 | 组件 | 说明 |
+|---|---|---|
+| **必需** | 横屏安卓手机 + [PhoneBox](https://github.com/ersinkoc/phonebox) | 电脑端 PhoneBox Agent 正常运行（默认 `http://127.0.0.1:8765`） |
+| **必需** | Python **3.9+** | 构建与桥接服务仅使用标准库，零第三方依赖 |
+| **可选** | [ADB (platform-tools)](https://developer.android.com/tools/releases/platform-tools) | USB `adb reverse` 端口映射、主页手机电量遥测 |
+| **可选** | [Node.js 18+](https://nodejs.org) | 运行本地 `NeteaseCloudMusicApi` 辅助进程（接入网易云音乐时必需） |
+| **可选** | [mpv](https://mpv.io) | 启用 `MUSIC_ENGINE=pc` 由电脑出声（手机变为遥控器） |
+| **可选** | Antigravity CLI (`agy`) | PhoneBox 未上报 Antigravity 额度时由桥接服务兜底拉取 |
+
+---
+
+## 🚀 快速开始（5 分钟上手）
+
+### 1. 克隆仓库并准备配置
+
+<details open>
+<summary><b>Windows (PowerShell)</b></summary>
 
 ```powershell
 git clone https://github.com/zaughterCoding/zzz-phonebox-style.git
-```
-
-```powershell
 cd zzz-phonebox-style
-```
-
-```powershell
 Copy-Item theme.config.example.json theme.config.json
-```
-
-```powershell
 Copy-Item .env.example .env
 ```
 
-**② 下载字体（可选，约 1 MB，均为 OFL 开源字体）**
+</details>
+
+<details>
+<summary><b>macOS / Linux (Bash / Zsh)</b></summary>
+
+```bash
+git clone https://github.com/zaughterCoding/zzz-phonebox-style.git
+cd zzz-phonebox-style
+cp theme.config.example.json theme.config.json
+cp .env.example .env
+```
+
+</details>
+
+### 2. 下载字体、构建并启动预览
 
 ```powershell
+# 1) 下载开源字体（可选，约 1 MB，均为 SIL OFL 字体）
 python scripts/fetch-fonts.py
-```
 
-**③ 构建页面**
-
-```powershell
+# 2) 构建 PhoneBox 导入包 -> dist/zzz-pages.json
 python scripts/build.py
-```
 
-**④ 用 Mock 歌曲启动辅助服务**
-
-```powershell
+# 3) 使用内置 Mock 歌曲启动桥接服务（接入网易云请去掉 --mock）
 python scripts/bridge.py --mock
 ```
 
-**⑤ 在电脑浏览器打开 <http://127.0.0.1:37280/preview/>** 预览全部 4 页，确认效果后再 [导入 PhoneBox](#2-导入-phonebox)。
+在电脑浏览器打开 **<http://127.0.0.1:37280/preview/>** 即可交互体验全部 4 页和各种告警场景；确认无误后继续按下方指南导入手机。
 
-<img src="docs/images/preview.jpg" alt="桌面预览页" width="100%">
+---
 
-## 详细教程
+## 📖 详细配置指南
 
-### 1. 构建与桌面预览
+### 1. 构建选项与桌面预览
 
-`build.py` 读取 `theme.config.json`，输出：
+`scripts/build.py` 读取 `theme.config.json` 后会生成三类产物：
 
-| 产物 | 用途 |
+| 输出路径 | 用途 |
 |---|---|
-| `dist/zzz-pages.json` | 4 页合集，导入 PhoneBox 用 |
-| `dist/pages/<page>.json` | 单页，只想导入某一页时使用 |
-| `dist/widgets/*.html` | 每个组件的独立页面，可直接在浏览器打开调试（自动使用内置 Mock 数据） |
+| `dist/zzz-pages.json` | 完整 4 页合集，直接导入 PhoneBox |
+| `dist/pages/<page>.json` | 单页 JSON，适合只想导入/更新某一页时使用 |
+| `dist/widgets/*.html` | 各组件独立调试页（无 PhoneBox 时自动注入内置 Mock 数据） |
 
-常用参数：
+常用构建参数：
 
 ```powershell
-python scripts/build.py --bridge http://192.168.1.20:37280   # 指定手机看到的辅助服务地址（Wi-Fi 模式）
-python scripts/build.py --config my.theme.json              # 使用其他配置文件
-python scripts/build.py --inline                            # 把 inlineAssets 中的图片以 base64 内嵌
+python scripts/build.py --bridge http://192.168.1.20:37280   # 指定手机访问的桥接地址（Wi-Fi 模式）
+python scripts/build.py --config my.theme.json               # 指定自定义配置文件
+python scripts/build.py --inline                             # 将 inlineAssets 中的小图以 Base64 内嵌
 ```
 
-预览页（`/preview/`）模拟了 PhoneBox 的 12×6 网格、iframe 沙箱和 `window.phonebox` 协议：
-
-- 顶部按钮切换页面，也可以直接访问 `/preview/#1` ~ `#4`。
-- 「能量」下拉框可切换 *正常 / 低于 20% / Codex 未接入*；「委托」下拉框可切换 *混合 / 全部运行 / 有错误 / 空闲*。
-- URL 加上 `?debug=1` 会改用同源 iframe，方便用开发者工具检查组件。
-
 > [!TIP]
-> 修改 `src/` 或 `theme.config.json` 后，重新运行 `build.py` 并刷新预览页即可，不用重启辅助服务。
+> 预览页 `/preview/` 支持通过 `#1` ~ `#4` 直达对应页面；修改 `src/` 或 `theme.config.json` 后，重新运行 `python scripts/build.py` 并刷新浏览器即可生效，**无需重启** `bridge.py`。
+
+---
 
 ### 2. 导入 PhoneBox
 
-1. 打开 PhoneBox 设置页 <http://127.0.0.1:8765> → **Pages** → **Import**，选择 `dist/zzz-pages.json`。
-2. 提示「文件里包含 Custom HTML」时**必须选 OK**；选 Cancel 会把组件导成空白。
-3. 选择「替换全部页面」或「追加到现有页面之后」，最后点 **Save**。
+1. 打开 PhoneBox 桌面设置页 <http://127.0.0.1:8765> → **Pages** → **Import**，选择 `dist/zzz-pages.json`。
+2. 弹窗提示「文件包含 Custom HTML」时**必须点击 OK**（点 Cancel 会将组件清空）。
+3. 选择「替换全部页面」或「追加到现有页面之后」，点击 **Save** 同步到手机。
 
 > [!IMPORTANT]
-> 页面之间的跳转使用**页面标题**（如 `phonebox.goto('ZZZ Quotas')`），因为 PhoneBox 导入时会重新生成页面 id。
-> 如果在 PhoneBox 中改了页面标题，请同步修改 `theme.config.json` 的 `pages` 字段，然后重新构建并导入。
+> 页面间跳转依据**页面标题**（如 `phonebox.goto('ZZZ Quotas')`），因为 PhoneBox 导入时会重新生成页面 ID。如果你在 PhoneBox 里重命名了页面，请同步修改 `theme.config.json` 中的 `pages` 字段后重新构建导入。
 
-### 3. 让手机连上辅助服务
+---
 
-组件运行在手机上，而素材、字体、音乐来自电脑上的辅助服务（默认端口 `37280`）。二选一：
+### 3. 连接手机与桥接服务
+
+手机上的页面需要访问电脑运行的 `zzz-bridge`（默认端口 `37280`），推荐使用 **USB 端口映射**，也支持 **Wi-Fi 局域网**：
 
 <details open>
-<summary><b>方式 A：USB 连接（推荐，最稳定）</b></summary>
+<summary><b>方式 A：USB 连接（推荐 · 零延迟且最稳定）</b></summary>
 
-1. 手机开启「USB 调试」并授权这台电脑。
-2. 运行端口映射脚本，`-Watch` 会在手机重连时自动恢复映射：
-
+1. 手机开启「USB 调试」并信任当前电脑。
+2. 启动自动守护映射脚本（手机拔插或重启后自动重连）：
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\adb-reverse.ps1 -Watch
    ```
+   macOS / Linux 请使用 `scripts/adb-reverse.sh`；若 `adb` 不在 `PATH` 中，可传 `-Adb <adb.exe 路径>`。
+3. 保持 `theme.config.json` 默认的 `"bridge": "http://127.0.0.1:37280"` 即可（PhoneBox 只会管理它自己的 `tcp:8765` 规则，不会干扰 `37280`）。
 
-   macOS / Linux 使用 `scripts/adb-reverse.sh`。找不到 adb 时可传 `-Adb <adb.exe 路径>`。
-3. 保持 `theme.config.json` 中默认的 `"bridge": "http://127.0.0.1:37280"` 即可。
-
-PhoneBox 只会清理它自己的 `tcp:8765` 规则，不会影响这条映射。
 </details>
 
 <details>
 <summary><b>方式 B：Wi-Fi 局域网</b></summary>
 
-1. 在 `.env` 中设置 `BRIDGE_HOST=0.0.0.0`，并在 Windows 防火墙中放行 TCP `37280`。
-2. 查到电脑的局域网 IP（如 `192.168.1.20`），用它重新构建：
-
+1. 在 `.env` 中设置 `BRIDGE_HOST=0.0.0.0`，并在系统防火墙放行入站 TCP `37280`。
+2. 使用电脑局域网 IP（如 `192.168.1.20`）重新构建并导入 PhoneBox：
    ```powershell
    python scripts/build.py --bridge http://192.168.1.20:37280
    ```
+3. > 监听 `0.0.0.0` 后，同一局域网内设备均可访问素材与播控接口，请仅在可信网络启用。
 
-3. 重新导入 `dist/zzz-pages.json`。
-
-> 监听 `0.0.0.0` 后，同一局域网的设备都能控制播放、读取 `assets/`。请只在可信网络中使用。
 </details>
 
-**验证**：在手机浏览器访问 `http://127.0.0.1:37280/healthz`（Wi-Fi 模式换成电脑 IP），能看到 `{"ok": true, ...}` 就说明连通了。
+**连通性自检**：在手机浏览器访问 `http://127.0.0.1:37280/healthz`（Wi-Fi 模式换成电脑 IP），返回 `{"ok": true, ...}` 即表示链路正常。
+
+---
 
 ### 4. 接入网易云音乐
 
-<img src="docs/images/ncm-setup.jpg" alt="网易云配置向导" align="right" width="360">
+<img src="docs/images/ncm-setup.jpg" alt="网易云音乐本地配置向导" align="right" width="340">
 
-1. **安装本地 API（仅首次）**，需要 Node.js：
-
+1. **安装本地 API 依赖（仅首次，需 Node.js 18+）**：
    ```powershell
    cd scripts/ncm-api
-   ```
-
-   ```powershell
    npm install
+   cd ../..
    ```
+   依赖仅安装在 `scripts/ncm-api/node_modules/`，不会污染全局环境。
 
-   完成后回到仓库根目录。依赖装在 `scripts/ncm-api/node_modules/`，不会写到系统目录。
-
-2. **启动辅助服务（不加 `--mock`）**：
-
+2. **正常启动桥接服务（不加 `--mock`）**：
    ```powershell
    python scripts/bridge.py
    ```
+   桥接会自动拉起并托管本地 `NeteaseCloudMusicApi`（`127.0.0.1:3000`），退出时一并清理；若端口已有兼容服务则直接复用。
 
-   它会自动拉起 `scripts/ncm-api/server.mjs`（`127.0.0.1:3000`），退出时一并关闭；若 3000 端口已有兼容服务则直接复用。
+3. **打开本机配置向导** <http://127.0.0.1:37280/ncm/setup>（或点击预览页右上角「🎵 网易云配置」）：
+   - **01 登录账号**：使用网易云音乐 App 扫码确认；若遇到「登录环境异常」，展开下方折叠区粘贴浏览器 `MUSIC_U` Cookie 即可。
+   - **02 绑定歌单**：点击「获取我的歌单」分别选择**夜鹿歌单（随机）**与**喜爱歌单（顺序）**，或直接粘贴歌单 ID / 分享链接。喜爱歌单留空时默认使用「我喜欢的音乐」，只配一个也能用。
+   - **03 音质与输出**：选择音质（`standard` / `higher` / `exhigh` / `lossless`）和出声设备（`phone` / `pc`），保存后**立即重载生效**。
 
-3. **打开配置向导** <http://127.0.0.1:37280/ncm/setup>（或点预览页顶部「🎵 网易云配置」）：
-   - **01 扫码登录**：用网易云 App 扫码并确认。提示「登录环境异常」时，可展开下方说明改用浏览器的 `MUSIC_U` Cookie。
-   - **02 选择歌单**：点「获取我的歌单」，分别选择 *夜鹿歌单（随机播放）* 与 *喜爱歌单（顺序播放）*；也可粘贴歌单 ID 或完整分享链接。喜爱歌单留空时使用「我喜欢的音乐」。只配置一个歌单也能用。
-   - **03 播放选项**：选择音质（standard / higher / exhigh / lossless）和出声设备（手机 / 电脑 mpv），点 **保存并立即重载歌单**。
-
-配置会写入被 git 忽略的 `.env`，Cookie **只保存在电脑本地**，不会返回浏览器或下发到手机。配置页及 `/ncm/api/*` 只允许本机访问。
+> 🔒 所有登录 Cookie 仅保存在本机被忽略的 `.env` 中，绝不会返回给浏览器或下发到手机；`/ncm/setup` 与 `/ncm/api/*` 强制限制仅允许本机回环访问。
 
 <br clear="right">
 
-**播放规则**
+**歌单规则与缓存机制**
 
-| 歌单 | 播放方式 | 六个盘位 |
-|---|---|---|
-| 夜鹿歌单 | 随机，避开最近播过的几首 | 随机抽取的另外 6 首，点击直接切歌 |
-| 喜爱歌单 | 顺序 | 左侧 -1/-2/-3，右侧 +1/+2/+3，随播放滚动 |
+| 特性 | 说明 |
+|---|---|
+| **夜鹿歌单（随机）** | 避开最近播过的曲目随机切歌，外圈 6 盘位展示随机抽取的 6 首候选曲，点选即播 |
+| **喜爱歌单（顺序）** | 按歌单顺序循环，左侧 `-1/-2/-3` 与右侧 `+1/+2/+3` 盘位随当前歌曲同步滚动 |
+| **断点续播** | 队列与播放进度统一持久化在 `scripts/zzz_bridge/.state.json`，转屏或重载不丢进度 |
+| **封面规范缓存** | 自动忽略网易云 `p1~p4.music.126.net` 轮换域名去重落盘至 `local-assets/.cover-cache`，带版本参数 `?v=<hash>` 防止旧图缓存，并做文件头校验与孤立文件清理 |
+| **音频代理 & 降级** | 通过 `/music/stream/<id>` 代理 `Range` 音频流并缓存 5 分钟直链；无版权 / VIP 30 秒试听会自动降级或提示跳过 |
+| **出声设备** | `MUSIC_ENGINE=phone`（默认）由手机 WebView / 蓝牙出声；`MUSIC_ENGINE=pc`（或 `--pc`）调用本机 `mpv` 出声（*注：mpv IPC 引擎尚未在实机完整验证，欢迎反馈*） |
 
-两个歌单各自记住进度；播放队列由辅助服务统一管理（保存在 `scripts/zzz_bridge/.state.json`），转屏或组件重建后会接着播。版权 / 地区 / VIP 受限的歌曲会提示并自动跳过。
+---
 
-**声音从哪里出来**
+### 5. 上报 AI 任务进度（Hooks & Webhook）
 
-| `MUSIC_ENGINE` | 出声设备 | 说明 |
-|---|---|---|
-| `phone`（默认） | 手机或其蓝牙设备 | 无需额外安装，PhoneBox 的 WebView 允许自动播放 |
-| `pc` | 电脑 | 需安装 [mpv](https://mpv.io) 并设置 `MPV_PATH`，手机页面变为遥控器；也可用 `--pc` 启动 |
+委托页会融合 PhoneBox 原生 `work` 会话与 push 键 `zzz-task-<agent>` 的主动上报（后者优先级更高，超过 `work.staleMinutes` 分钟未更新自动过期）。
 
-> [!WARNING]
-> mpv 引擎按 mpv JSON IPC 协议编写，**尚未在安装了 mpv 的机器上完整实测**，欢迎反馈。
-
-### 5. 上报 AI 任务进度
-
-委托页会合并两路数据：PhoneBox 的 `work` 会话（按 `tool` 字段匹配 AI），以及 push 键 `zzz-task-<agent>` 的上报（优先级更高，超过 `work.staleMinutes` 分钟未更新则忽略）。
-
-**用脚本上报**（`agent` 可用 `antigravity`/`gemini`、`codex`/`gpt`、`claude`）：
+**方式 A：使用配套脚本**（`<agent>` 支持 `antigravity`/`gemini`、`codex`/`gpt`、`claude`）
 
 ```powershell
 python scripts/push-task.py codex "正在跑测试" --step 2 --total 4 --start
 python scripts/push-task.py gemini "方案完成" --level ok
 python scripts/push-task.py claude "等待审查" --level waiting --project zzz-theme
-python scripts/push-task.py codex "构建失败" --level error
+python scripts/push-task.py codex "构建失败：2 个测试未通过" --level error
 python scripts/push-task.py codex --clear
 ```
 
-**用 curl 直接调 PhoneBox webhook**：
+**方式 B：直接调用 PhoneBox Webhook**
 
-```sh
+```bash
 curl -X POST "http://127.0.0.1:8765/api/push/zzz-task-codex?ttl=3600" \
-     -H "Content-Type: application/json" \
-     -d '{"value":"正在跑测试","step":2,"total":4}'
+  -H "Content-Type: application/json" \
+  -d '{"value":"正在跑测试","step":2,"total":4,"level":"running","project":"api"}'
 ```
 
-| 字段 | 含义 |
-|---|---|
-| `value` | 阶段文字（必填） |
-| `step` / `total` | 步骤进度，如 2 / 4 |
-| `progress` | 0–1 或 0–100，没有步骤数时使用 |
-| `level` | `ok` / `running` / `waiting` / `warn` / `error`，决定行颜色和横幅 |
-| `project` | 显示在 AI 名称下方的项目名 |
-| `startedAt` | 毫秒时间戳，已耗时从这里开始计（`--start` 自动填当前时间） |
-
-**横幅优先级**：任一 AI 出错 → `ERROR`（红）；需要你处理 → `ACTION`（橙）；有任务在跑 → `RUNNING`（黄橙扫光）；否则 `IDLE`。
+| 字段 | 必填 | 说明 |
+|---|:---:|---|
+| `value` | ✅ | 当前阶段描述文字 |
+| `step` / `total` | — | 步骤计数（如 `2 / 4`），自动计算进度百分比 |
+| `progress` | — | `0–1` 或 `0–100`，无 `step/total` 时直接驱动进度条 |
+| `level` | — | `ok` / `running` / `waiting` / `warn` / `error`，决定高亮色与顶栏横幅 |
+| `project` | — | 显示在 AI 名称下方的项目名 |
+| `startedAt` | — | 毫秒时间戳，用于计算已耗时（脚本加 `--start` 自动填充） |
 
 > [!TIP]
-> 可以把 `push-task.py` 写进 AI 代理的 hooks（如 Claude Code 的 `Stop` / `Notification` hook、CI 脚本），让手机实时反映任务状态。
-> 从其他机器推送需走 `https://<电脑>:8766`，并把 webhook key 放进环境变量 `PHONEBOX_WEBHOOK_KEY`（不要写在命令行参数里）。
+> **横幅优先级**：`ERROR`（红） > `ACTION`（橙，需人工介入） > `RUNNING`（黄橙扫光） > `IDLE`（待机）。把 `push-task.py` 接入 Claude Code / Codex Hooks 或 CI 脚本，即可让副屏实时亮灯提醒！跨机推送请走 `https://<PC>:8766` 并通过环境变量 `PHONEBOX_WEBHOOK_KEY` 鉴权。
 
-### 6. 替换角色与素材
+---
 
-把文件放进 `assets/` 下，在 `theme.config.json` 中按顺序列出候选路径，**第一个加载成功的生效**：
+## 🎨 视觉规范与自定义
+
+### 视觉 Token 体系（一处改色，全局生效）
+
+所有配色、描边、斜切角度、渐变血条与字体都集中在 [`src/shared/tokens.css`](src/shared/tokens.css)，改完重新运行 `python scripts/build.py` 即可全局同步：
+
+<div align="center">
+  <img src="docs/images/design-tokens.svg" alt="ZZZ PhoneBox 视觉配色与字体 Token 规范" width="100%">
+</div>
+
+### 替换角色立绘、影画与背景素材
+
+将你的素材放进 `assets/`（非 `.svg` 文件默认被 `.gitignore` 忽略），在 `theme.config.json` 按优先级数组列出候选路径，**首个加载成功的生效**：
 
 ```jsonc
 "agents": {
   "claude": {
-    "avatar": ["agents/claude.webm", "agents/claude.png", "agents/claude.svg"]
+    "avatar": ["agents/claude.webm", "agents/claude-normal.jpeg", "agents/claude.svg"]
   }
 }
 ```
 
-| 扩展名 | 渲染方式 |
-|---|---|
-| `.png .jpg .jpeg .gif .webp .apng .svg` | `<img>` |
-| `.webm .mp4` | 静音、循环、自动播放的 `<video>`（WebM 支持透明背景） |
-| `.json` | Lottie 动画（需要把 `lottie.min.js` 放到 `assets/vendor/`） |
-
-| 位置 | 配置项 | 说明 |
+| 支持格式 | 渲染方式 | 适用位置与配置项 |
 |---|---|---|
-| 角色头像 | `agents.<key>.avatar` / `hudAvatar` / `workAvatar` | 分别用于展台、HUD、委托页 |
-| 主页影画 | `local-assets/mindscapes2/`（优先）或 `mindscapes/` | jpg / png / webp，随机展示，每 `home.mindscapeSeconds` 秒轮换；没有时回退 `home.posters` |
-| 签到票根 | `local-assets/check-in-tickets-v2/` | 文件名含月份英文名和年份（如 `December 2026.png`），按当前月份选取，同月取最新年份 |
-| 音像店背景 | `music.shopBg` | |
-| 委托横幅背景 | `work.bannerBg` | |
+| `.png .jpg .jpeg .webp .gif .apng .svg` | `<img>` | 角色立绘 `agents.<key>.avatar` / `hudAvatar` / `workAvatar`、店铺背景 `music.shopBg`、委托背景 `work.bannerBg` |
+| `.webm .mp4` | 静音循环自动播放 `<video>` | 支持透明通道 WebM 角色动态立绘或背景 |
+| `.json` | Lottie 矢量动画 | 需将 `lottie.min.js` 放入 `assets/vendor/` |
+| `local-assets/mindscapes2/`（优先）或 `mindscapes/` | 随机影画轮播 | 主页全屏影画背景，每 `home.mindscapeSeconds` 秒切换；为空时回退 `home.posters` |
+| `local-assets/check-in-tickets-v2/` | 按月自动匹配票根 | 文件名含英文月份与年份（如 `December 2026.png`），自动取当前月份最新年份 |
 
-> `local-assets/` 是被 git 忽略的**私有素材库**（例如你自己截取的游戏素材，不可再分发），由辅助服务的 `/local-assets/<path>` 提供，请勿复制到 `assets/` 或提交到仓库。
+> `local-assets/` 为被 git 忽略的**本地私有素材库**，通过 `/local-assets/<path>` 提供给手机端，切勿提交到公开仓库。
 
-改完配置后重新 `build.py` 并重新导入即可，不需要改代码。
+---
 
-## 配置参考
+## ⚙️ 配置参考
 
 <details>
-<summary><b><code>theme.config.json</code> 主要字段</b></summary>
+<summary><b><code>theme.config.json</code> 核心配置项</b></summary>
 
-| 字段 | 默认 | 说明 |
+| 字段 | 默认值 | 说明 |
 |---|---|---|
-| `bridge` | `http://127.0.0.1:37280` | 手机访问辅助服务的地址（`--bridge` 可覆盖） |
-| `pages.*` | `ZZZ Home` 等 | 页面标题，用于页面跳转 |
-| `quotaWindow` | `shortest` | 显示哪条额度：`shortest`（最短窗口，通常 5 小时）、`weekly`，或 label 关键字 |
-| `agents.<key>` | gemini / gpt / claude | 名称、副标题与头像候选列表 |
-| `home.operator` / `home.avatar` | | 主页用户胶囊的名字与头像 |
-| `home.mindscapeSeconds` | `15` | 影画轮换间隔（秒） |
-| `music.tabs` | 夜鹿歌单 / 喜爱歌单 | 两个 Tab 的显示名 |
-| `quotas.lead` | `gemini` | HUD 上的主力 AI |
-| `quotas.threshold` | `30` | 主力额度低于该值时建议轮换 |
-| `work.pushPrefix` | `zzz-task-` | push 键前缀 |
-| `work.staleMinutes` | `30` | 上报多少分钟未更新视为过期 |
-| `inlineAssets` | `[]` | 配合 `--inline` 内嵌的小图片 |
+| `bridge` | `http://127.0.0.1:37280` | 手机访问桥接服务的地址（可被 `--bridge` 覆盖） |
+| `pages.*` | `ZZZ Home` 等 | 4 个页面的标题，同时用于 `phonebox.goto()` 跳转 |
+| `quotaWindow` | `shortest` | 主展示窗口：`shortest`（最短/5h）、`weekly`（7d）或 label 关键字 |
+| `agents.<key>` | `gemini` / `gpt` / `claude` | 名称、副标题与三套头像候选列表 |
+| `home.operator` / `home.avatar` | `Zaughter` | 主页顶部用户胶囊名称与头像 |
+| `home.mindscapeSeconds` | `15` | 主页影画自动轮换间隔（秒） |
+| `music.tabs` | `夜鹿歌单` / `喜爱歌单` | 音像店两个 Tab 的显示标题 |
+| `quotas.lead` / `quotas.threshold` | `gemini` / `30` | 能量槽主力 AI 及触发自动轮换建议的剩余百分比阈值 |
+| `work.pushPrefix` / `work.staleMinutes` | `zzz-task-` / `30` | push 键前缀与过期忽略时长 |
+| `inlineAssets` | `[]` | 配合 `build.py --inline` 内嵌的小图路径列表 |
 
 </details>
 
 <details>
-<summary><b><code>.env</code> 主要字段</b></summary>
+<summary><b><code>.env</code> 环境变量与命令行参数</b></summary>
 
-| 变量 | 默认 | 说明 |
+| 变量 | 默认值 | 说明 |
 |---|---|---|
-| `BRIDGE_HOST` | `127.0.0.1` | Wi-Fi 模式改为 `0.0.0.0` |
-| `BRIDGE_PORT` | `37280` | |
-| `ADB_PATH` / `AGY_PATH` | — | adb、Antigravity CLI 的可执行文件路径 |
-| `MUSIC_SOURCE` | `auto` | `auto` / `ncm` / `mock` |
-| `MUSIC_ENGINE` | `phone` | `phone` / `pc` |
-| `MPV_PATH` | `mpv` | mpv 不在 PATH 时填完整路径 |
-| `NCM_API_BASE` | `http://127.0.0.1:3000` | 兼容的 NeteaseCloudMusicApi 地址 |
-| `NCM_NIGHT_PLAYLIST_ID` / `NCM_FAV_PLAYLIST_ID` | — | 歌单 ID 或分享链接 |
-| `NCM_UID` | — | 用户 ID，喜爱歌单留空时取「我喜欢的音乐」 |
+| `BRIDGE_HOST` / `BRIDGE_PORT` | `127.0.0.1` / `37280` | Wi-Fi 模式将 `BRIDGE_HOST` 设为 `0.0.0.0` |
+| `ADB_PATH` / `AGY_PATH` | — | `adb` 或 Antigravity CLI (`agy`) 不在 `PATH` 时指定完整路径 |
+| `MUSIC_SOURCE` | `auto` | `auto`（API 可达且配了歌单/UID 时自动连网易云）/ `ncm` / `mock` |
+| `MUSIC_ENGINE` / `MPV_PATH` | `phone` / `mpv` | `phone`（手机出声）或 `pc`（电脑 `mpv` 出声） |
+| `NCM_API_BASE` | `http://127.0.0.1:3000` | 本地或自建兼容 `NeteaseCloudMusicApi` 地址 |
+| `NCM_NIGHT_PLAYLIST_ID` / `NCM_FAV_PLAYLIST_ID` | — | 歌单 ID 或完整分享链接 |
+| `NCM_UID` | — | 网易云 UID（喜爱歌单留空时自动取「我喜欢的音乐」） |
 | `NCM_LEVEL` | `exhigh` | `standard` / `higher` / `exhigh` / `lossless` |
-| `NCM_COOKIE` | — | 扫码自动写入，**机密** |
-| `PHONEBOX_URL` / `PHONEBOX_WEBHOOK_KEY` | — | `push-task.py` 使用 |
+| `NCM_COOKIE` | — | 向导登录后自动写入（**机密，仅本机保存**） |
+| `PHONEBOX_URL` / `PHONEBOX_WEBHOOK_KEY` | — | `push-task.py` 目标地址与跨机鉴权密钥 |
 
-命令行参数 `--host` / `--port` / `--mock` / `--pc` / `--no-ncm-spawn` / `--env <路径>` 优先于 `.env`。
-
-</details>
-
-<details>
-<summary><b>改颜色、字体、斜切角度</b></summary>
-
-全部在 [`src/shared/tokens.css`](src/shared/tokens.css)，例如：
-
-```css
---zzz-acid: #D8FA00;   /* 标志性酸性黄绿 */
---zzz-warn: #FF4D00;   /* 告警橙红 */
---zzz-skew: -12deg;    /* 斜切角度 */
-```
-
-修改后重新构建并导入。
-
-</details>
-
-## 常见问题
-
-<details>
-<summary><b>导入后页面是空白的 / 只有底色</b></summary>
-
-- 导入时提示「包含 Custom HTML」必须选 **OK**，选 Cancel 会把组件清空。重新导入即可。
-- 确认导入的是 `dist/zzz-pages.json`，而不是 `src/pages/*.layout.json`。
+命令行参数 `--host` / `--port` / `--mock` / `--pc` / `--no-ncm-spawn` / `--env <路径>` 优先级高于 `.env`。
 
 </details>
 
 <details>
-<summary><b>图片全是占位图、字体不对</b></summary>
-
-手机没能访问到辅助服务：
-
-1. 电脑上确认 `python scripts/bridge.py` 正在运行。
-2. USB 模式：运行 `adb reverse --list`，应看到 `tcp:37280 tcp:37280`；没有就运行 `adb-reverse.ps1 -Watch`。
-3. Wi-Fi 模式：确认 `BRIDGE_HOST=0.0.0.0`、防火墙已放行 37280、构建时 `--bridge` 写的是电脑当前 IP（DHCP 可能换 IP）。
-4. 在手机浏览器打开 `http://127.0.0.1:37280/healthz` 自检。
-5. 字体：先运行 `python scripts/fetch-fonts.py`，没有字体文件时会回退系统字体。
-
-</details>
-
-<details>
-<summary><b>音乐页一直显示「无桥预览」/ OFFLINE</b></summary>
-
-同上排查辅助服务连通性。组件每 10 秒会自动重连，修好后无需刷新。
-
-</details>
-
-<details>
-<summary><b>音乐页只有示例歌曲（MOCK）</b></summary>
-
-- 启动时是否加了 `--mock`？去掉后重启。
-- `MUSIC_SOURCE=auto` 时，需要 API 可达**且**配置了至少一个歌单 ID 或 UID。
-- 访问 <http://127.0.0.1:37280/healthz> 查看 `music.source` 与 `music.error`。
-- 是否执行过 `scripts/ncm-api` 下的 `npm install`？可在配置页点「刷新服务状态」。
-
-</details>
-
-<details>
-<summary><b>网易云扫码提示「登录环境异常」</b></summary>
-
-在配置页「01 网易云扫码登录」下展开提示：在电脑浏览器登录 `music.163.com`，按 F12 → Application → Cookies，复制 `MUSIC_U` 的值粘贴进去，点「验证并保存 Cookie」。
-
-</details>
-
-<details>
-<summary><b>某些歌曲被跳过 / 只能播 30 秒</b></summary>
-
-版权、地区或 VIP 限制的歌曲会被自动跳过。高音质拿不到完整音源时会自动降级到 standard 重试，30 秒试听片段会被跳过。
-
-</details>
-
-<details>
-<summary><b>手机没有声音</b></summary>
-
-- 检查 `MUSIC_ENGINE` 是否为 `pc`（此时由电脑出声）。
-- 检查手机媒体音量、蓝牙输出。
-- 若 PhoneBox 版本的 WebView 禁止自动播放，先点一下页面上的播放键。
-
-</details>
-
-<details>
-<summary><b>能量槽显示「未接入」或数字不对</b></summary>
-
-- 数据来自 PhoneBox 的 `quotas`，按 provider id 匹配 `antigravity` / `codex` / `claude`。请确认 PhoneBox 设置页里对应 provider 已连接。
-- PhoneBox 的 `percent` 是**已用量**，页面显示的是剩余量 `100 - percent`。
-- Antigravity 没有数据时，辅助服务会每 60 秒调用已登录的 Antigravity CLI 获取；找不到程序时设置 `AGY_PATH`。
-- 想看 7 天窗口而非 5 小时窗口，把 `quotaWindow` 改为 `weekly`。
-
-</details>
-
-<details>
-<summary><b>委托页不更新 / 上报没反应</b></summary>
-
-- `push-task.py` 输出应为 `zzz-task-xxx: HTTP 200`。若是 404，确认 8765 端口上运行的确实是 PhoneBox agent。
-- 上报超过 `work.staleMinutes`（默认 30 分钟）没更新会被忽略；`--ttl` 默认 3600 秒后过期。
-- 若改过 `work.pushPrefix`，`push-task.py` 仍使用 `zzz-task-`，请保持一致。
-
-</details>
-
-<details>
-<summary><b>主页 Lv. 一直不变 / 没有电量</b></summary>
-
-电量依次来自浏览器电池 API、PhoneBox 推送、辅助服务的 `/api/phone/battery`（ADB）。需要手机通过 USB 授权调试，找不到 adb 时设置 `ADB_PATH`。
-
-</details>
-
-<details>
-<summary><b>点击跳转到别的页面没反应</b></summary>
-
-跳转依赖页面标题。若在 PhoneBox 中改过标题，同步修改 `theme.config.json` 的 `pages` 后重新构建导入。
-
-</details>
-
-<details>
-<summary><b>PowerShell 提示「无法加载脚本，因为在此系统上禁止运行脚本」</b></summary>
-
-使用 `powershell -ExecutionPolicy Bypass -File scripts\adb-reverse.ps1 -Watch`，仅对本次运行生效，不修改系统策略。
-
-</details>
-
-<details>
-<summary><b>导入后 PhoneBox 的 config.json 很大</b></summary>
-
-使用 `--inline` 时每个组件都会复制一份图片，建议总量不超过 1.5 MB；大图请通过辅助服务提供。
-
-</details>
-
-## 项目结构
-
-```
-├─ theme.config.example.json  主题配置模板（复制为 theme.config.json）
-├─ .env.example               辅助服务配置模板（复制为 .env，含机密，已忽略）
-├─ src/
-│  ├─ shared/                 tokens.css（视觉 Token）· base.css（扫描线、斜切、街机键）· zzz-core.js（运行时）
-│  ├─ widgets/*.html          Custom HTML 组件源码
-│  └─ pages/*.layout.json     4 个页面的 12×6 布局
-├─ scripts/
-│  ├─ build.py                构建 dist/zzz-pages.json
-│  ├─ bridge.py, zzz_bridge/  辅助服务：素材、音乐、播放队列、mpv、遥测、桌面预览、网易云向导
-│  ├─ ncm-api/                本地 NeteaseCloudMusicApi 启动器（npm install 一次）
-│  ├─ push-task.py / .sh      向委托页上报任务阶段
-│  ├─ adb-reverse.ps1 / .sh   USB 端口映射
-│  ├─ fetch-fonts.py          下载 OFL 字体
-│  └─ test_*.py               单元测试
-├─ preview/index.html         桌面预览（模拟 PhoneBox 网格与沙箱）
-├─ mock/                      预览用示例数据
-├─ assets/                    原创占位素材（你的图片放这里，默认忽略）
-└─ docs/images/               README 配图与项目图标
-```
-
-## 开发与测试
-
-```powershell
-cd scripts
-```
-
-```powershell
-python -m unittest test_ncm_bridge test_telemetry
-```
-
-**技术要点**（已对照 PhoneBox 源码核对）：
-
-- Custom HTML 组件运行在 `sandbox="allow-scripts"` 的 srcdoc iframe（opaque origin）中：没有 `localStorage`；相对路径会解析到 APK 资源目录；跨域请求要求服务端返回 `Access-Control-Allow-Origin: *`（辅助服务已设置，预检还会返回 `Access-Control-Allow-Private-Network: true`）。
-- 每个组件是独立 iframe，构建时把共享 CSS / JS 注入每个组件的 `<!--ZZZ:HEAD-->`。
-- 使用的接口：`phonebox.on('quotas' | 'work' | 'push' | 'weather', fn)`、`phonebox.goto(标题)`；push 结构为 `{ key: { data, at, expiresAt } }`。
-
-<details>
-<summary><b>辅助服务 HTTP 接口</b></summary>
+<summary><b><code>zzz-bridge</code> HTTP 接口一览</b></summary>
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/healthz` | 运行状态（不含机密） |
-| GET | `/assets/<path>`、`/local-assets/<path>` | 素材 |
-| GET | `/api/local-assets/mindscapes`、`/api/local-assets/tickets` | 影画列表、票根月份表 |
-| GET | `/api/phone/battery` | ADB 电量 |
-| GET | `/api/quotas/antigravity` | Antigravity 额度 |
-| GET | `/music/state` | 播放队列快照 |
-| POST | `/music/mode?m=night\|fav`、`/music/play?id=`、`/music/next`、`/music/prev`、`/music/toggle`、`/music/reload` | 播放控制 |
-| GET | `/music/stream/<id>` | 302 到新鲜直链（Mock 为生成的 WAV） |
-| GET | `/preview/`、`/ncm/setup` | 桌面预览、网易云向导（向导仅限本机） |
+| `GET` | `/healthz` | 桥接与音乐源状态（不含任何机密） |
+| `GET` | `/assets/<path>`、`/local-assets/<path>` | 静态素材与私有素材库（带路径穿越校验与 `Range` 支持） |
+| `GET` | `/api/local-assets/mindscapes`、`/api/local-assets/tickets` | 影画清单、月度票根映射表 |
+| `GET` | `/api/phone/battery`、`/api/quotas/antigravity` | ADB 手机电量、Antigravity CLI 额度兜底 |
+| `GET` | `/music/state` | 播放队列、当前歌曲、盘位与播放进度快照 |
+| `POST` | `/music/mode?m=night\|fav`、`/music/play?id=`、`/music/next`、`/music/prev`、`/music/toggle`、`/music/reload` | 歌单切换与播控 |
+| `GET` | `/music/cover/<id>?v=<hash>` | 网易云专辑封面代理与本地规范去重缓存 |
+| `GET` | `/music/stream/<id>` | 网易云音频流代理（支持 `Range` 拖动与过期自动刷新；Mock 模式输出合成 WAV） |
+| `GET` | `/preview/`、`/ncm/setup` | 桌面预览工作台、网易云配置向导（`/ncm/*` 严格限制仅本机访问） |
 
 </details>
 
-欢迎提交 Issue 和 PR。提交前请确认没有带上 `.env`、`theme.config.json`、`local-assets/` 或任何受版权保护的素材。
+---
 
-## 安全说明
+## ❓ 常见问题
 
-- 仓库与示例文件不含任何密钥、PhoneBox `config.json`、webhook token 或网易云 Cookie；`.env` 与 `theme.config.json` 已被 git 忽略。
-- 网易云 Cookie 只在辅助服务进程内使用，`/healthz` 与日志只显示「是否已设置」。
-- 辅助服务默认只监听 `127.0.0.1`。改为 `0.0.0.0` 后局域网设备可控制播放、读取 `assets/`，但读不到 `.env`（静态目录有路径穿越检查）；网易云向导始终只允许本机访问。
+<details>
+<summary><b>导入后页面空白 / 只有黑底</b></summary>
 
-## 致谢与许可
+- 导入提示「包含 Custom HTML」时必须点 **OK**，点 Cancel 会清空组件代码，重新导入即可。
+- 确认导入的是构建产物 `dist/zzz-pages.json`，而非源码 `src/pages/*.layout.json`。
 
-- [PhoneBox](https://github.com/ersinkoc/phonebox) —— 手机端宿主与数据来源
-- [`@neteasecloudmusicapienhanced/api`](https://www.npmjs.com/package/@neteasecloudmusicapienhanced/api)（NeteaseCloudMusicApi 社区增强版）—— 网易云接口
-- 字体：[Russo One](https://fonts.google.com/specimen/Russo+One)、[Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch)、[JetBrains Mono](https://www.jetbrains.com/lp/mono/)（均为 SIL OFL）
-- 视觉灵感：《绝区零》（Zenless Zone Zero）。本项目为非官方同人作品，相关商标与版权归其权利人所有。
+</details>
 
-代码以 [MIT](LICENSE) 许可发布。
+<details>
+<summary><b>图片都是占位图、字体没生效，或音乐页一直显示 OFFLINE</b></summary>
+
+说明手机尚未连通 `zzz-bridge`：
+1. 确认电脑端 `python scripts/bridge.py` 正在运行。
+2. USB 模式运行 `adb reverse --list`，应包含 `tcp:37280 tcp:37280`；否则运行 `adb-reverse.ps1 -Watch`。
+3. Wi-Fi 模式确认 `BRIDGE_HOST=0.0.0.0`、防火墙放行 37280，且 `build.py --bridge` 指向当前局域网 IP。
+4. 手机浏览器访问 `http://127.0.0.1:37280/healthz` 自检；字体需先运行 `python scripts/fetch-fonts.py`。组件每 10 秒自动重连。
+
+</details>
+
+<details>
+<summary><b>音乐页一直显示 MOCK 或扫码提示「登录环境异常」</b></summary>
+
+- 确认启动 `bridge.py` 时未加 `--mock`，且在 `scripts/ncm-api` 执行过 `npm install`。
+- `MUSIC_SOURCE=auto` 需要本地 NCM API 可达**且**至少配置了一个歌单 ID 或 UID。
+- 扫码遇到「登录环境异常」时，在 `/ncm/setup` 展开「用浏览器 MUSIC_U Cookie 登录」粘贴浏览器 `music.163.com` 的 `MUSIC_U` 即可。
+
+</details>
+
+<details>
+<summary><b>能量槽显示「未接入」、委托页不更新或主页 Lv. 不变</b></summary>
+
+- **能量槽**：确认 PhoneBox 已连接 `antigravity` / `codex` / `claude`；页面显示剩余量 `100 - percent`。Antigravity 缺数据时桥接会调用 `agy`（找不到可配 `AGY_PATH`）。
+- **委托页**：确认 `push-task.py` 返回 `HTTP 200`，且上报未超过 `work.staleMinutes`（默认 30 分钟）。
+- **主页电量 Lv.**：依次读取浏览器电池 API、PhoneBox 推送与 ADB `/api/phone/battery`（需手机授权 USB 调试，找不到可配 `ADB_PATH`）。
+
+</details>
+
+<details>
+<summary><b>点击跳页没反应 / PowerShell 禁止运行脚本</b></summary>
+
+- 跳页依赖页面标题，若在 PhoneBox 中修改过标题，请同步更新 `theme.config.json` 的 `pages` 后重新构建导入。
+- PowerShell 拦截脚本时使用 `powershell -ExecutionPolicy Bypass -File scripts\adb-reverse.ps1 -Watch`，仅对单次执行生效。
+
+</details>
+
+---
+
+## 📁 项目结构
+
+```text
+zzz-phonebox-style/
+├─ theme.config.example.json    主题配置模板（复制为 theme.config.json，已忽略）
+├─ .env.example                 桥接服务模板（复制为 .env，含机密，已忽略）
+├─ src/
+│  ├─ shared/                   tokens.css（视觉 Token）· base.css（扫描线/斜切/按键）· zzz-core.js（运行时）
+│  ├─ widgets/*.html            4 个 Custom HTML 页面组件源码
+│  └─ pages/*.layout.json       PhoneBox 12×6 页面网格定义
+├─ scripts/
+│  ├─ build.py                  注入共享层并构建 dist/zzz-pages.json
+│  ├─ bridge.py & zzz_bridge/   本地桥接服务：素材、封面规范缓存、音频流代理、mpv、ADB/agy 遥测、网易云向导
+│  ├─ ncm-api/                  本地 NeteaseCloudMusicApi 启动器（npm install 一次）
+│  ├─ push-task.py / .sh        AI 任务阶段推送脚本
+│  ├─ adb-reverse.ps1 / .sh     USB 端口映射与自动守护脚本
+│  ├─ fetch-fonts.py            SIL OFL 开源字体下载器
+│  └─ test_*.py                 64 个离线单元测试（无外部网络依赖）
+├─ preview/index.html           桌面交互式预览工作台
+├─ mock/                        预览示例数据（quotas / work / push）
+├─ assets/                      原创 SVG 占位素材（自定义图片/视频放这里，默认忽略）
+├─ local-assets/                私有素材库与 .cover-cache 封面缓存（默认忽略，不提交）
+└─ docs/images/                 README 实机截图、图标与架构/视觉规范 SVG
+```
+
+---
+
+## 🧪 开发、测试与安全说明
+
+从仓库根目录运行全量离线单元测试（涵盖配置解析、网易云桥接、封面缓存去重与并发安全、遥测解析与路由鉴权）：
+
+```powershell
+python -m unittest discover -s scripts -p "test_*.py" -v
+```
+
+**安全边界**：
+- 仓库与示例文件不含任何真实密钥、PhoneBox `config.json`、Webhook Token 或网易云 Cookie。
+- 网易云 Cookie 仅保存在本机 `.env` 且仅在桥接进程内部使用，日志与 `/healthz` 永不回显。
+- 静态文件路由包含路径穿越校验；`/ncm/setup` 与 `/ncm/api/*` 强制校验回环地址与 `Host`/`Origin`，防止局域网及 DNS Rebinding 越权访问。
+
+---
+
+## 🙏 致谢与许可
+
+- [PhoneBox](https://github.com/ersinkoc/phonebox) —— 安卓副屏宿主与实时数据协议
+- [`@neteasecloudmusicapienhanced/api`](https://www.npmjs.com/package/@neteasecloudmusicapienhanced/api) —— 本地网易云音乐接口服务
+- 字体：[Russo One](https://fonts.google.com/specimen/Russo+One) · [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch) · [JetBrains Mono](https://www.jetbrains.com/lp/mono/)（均为 SIL OFL 开源协议）
+- 视觉灵感：《绝区零》（Zenless Zone Zero）。本项目为非官方同人开源主题，相关商标与版权归其权利人所有。
+
+源代码以 **[MIT License](LICENSE)** 开源发布。欢迎提交 Issue 与 PR！

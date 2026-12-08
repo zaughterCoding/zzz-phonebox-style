@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 350" width="1120" height="350" role="img" aria-label="ZZZ PhoneBox Architecture Diagram">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#17171C" stroke-width="1"/>
+    </pattern>
+    <marker id="arrowLime" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#D8FA00"/>
+    </marker>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#10C9A0"/>
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#B86BFF"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#FF8A3D"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect x="2" y="2" width="1116" height="346" rx="18" fill="#0B0B0D" stroke="#2E2E34" stroke-width="2"/>
+  <rect x="2" y="2" width="1116" height="346" rx="18" fill="url(#grid)"/>
+
+  <!-- Header -->
+  <path d="M 24 20 L 252 20 L 240 46 L 12 46 Z" fill="#D8FA00"/>
+  <text x="28" y="38" font-family="'Segoe UI', Arial, sans-serif" font-weight="900" font-style="italic" font-size="13.5" fill="#0B0B0D" letter-spacing="1.1">SYSTEM ARCHITECTURE</text>
+  <text x="266" y="38" font-family="Consolas, monospace" font-weight="700" font-size="12.5" fill="#9A9AA2">USB adb reverse (127.0.0.1)  or  LAN Wi-Fi  ·  Zero-Dependency Python Bridge</text>
+
+  <!-- Left Panel: Android Phone -->
+  <g transform="translate(26, 66)">
+    <rect width="290" height="254" rx="16" fill="#131317" stroke="#D8FA00" stroke-width="2"/>
+    <rect x="14" y="14" width="262" height="28" rx="7" fill="#1D1D23"/>
+    <circle cx="30" cy="28" r="5" fill="#D8FA00"/>
+    <text x="44" y="33" font-family="'Segoe UI', Arial, sans-serif" font-weight="800" font-size="13" fill="#F2F2F4">ANDROID PHONE · LANDSCAPE</text>
+    <text x="18" y="62" font-family="Consolas, monospace" font-size="11.5" fill="#9A9AA2">PhoneBox App · 12×6 Grid</text>
+    <text x="18" y="78" font-family="Consolas, monospace" font-size="11" fill="#6F6F79">Sandboxed srcdoc iframes</text>
+
+    <!-- 4 pages pills -->
+    <g transform="translate(16, 94)">
+      <rect width="124" height="58" rx="10" fill="#1B1B21" stroke="#2E2E34" stroke-width="1.5"/>
+      <text x="12" y="23" font-family="Consolas, monospace" font-weight="700" font-size="11.5" fill="#D8FA00">01 HOME</text>
+      <text x="12" y="42" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#C8C8D0">Clock · Art · Dock</text>
+
+      <rect x="134" width="124" height="58" rx="10" fill="#1B1B21" stroke="#2E2E34" stroke-width="1.5"/>
+      <text x="146" y="23" font-family="Consolas, monospace" font-weight="700" font-size="11.5" fill="#B86BFF">02 QUOTAS</text>
+      <text x="146" y="42" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#C8C8D0">5H HP · 7D Energy</text>
+
+      <rect y="68" width="124" height="58" rx="10" fill="#1B1B21" stroke="#2E2E34" stroke-width="1.5"/>
+      <text x="12" y="91" font-family="Consolas, monospace" font-weight="700" font-size="11.5" fill="#10C9A0">03 MUSIC</text>
+      <text x="12" y="110" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#C8C8D0">6-Disc Turntable</text>
+
+      <rect x="134" y="68" width="124" height="58" rx="10" fill="#1B1B21" stroke="#2E2E34" stroke-width="1.5"/>
+      <text x="146" y="91" font-family="Consolas, monospace" font-weight="700" font-size="11.5" fill="#FF8A3D">04 WORK</text>
+      <text x="146" y="110" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#C8C8D0">HDD Quest Board</text>
+    </g>
+
+    <text x="145" y="242" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6F6F79">dist/zzz-pages.json (built by build.py)</text>
+  </g>
+
+  <!-- Center Panel: PC Host -->
+  <g transform="translate(410, 66)">
+    <rect width="340" height="254" rx="16" fill="#131317" stroke="#363640" stroke-width="2"/>
+    <text x="18" y="28" font-family="'Segoe UI', Arial, sans-serif" font-weight="800" font-size="13" fill="#F2F2F4">PC WORKSTATION</text>
+    <text x="322" y="28" text-anchor="end" font-family="Consolas, monospace" font-size="11" fill="#6F6F79">localhost</text>
+
+    <!-- PhoneBox Agent -->
+    <g transform="translate(16, 44)">
+      <rect width="308" height="84" rx="12" fill="#1B1B22" stroke="#B86BFF" stroke-width="1.5"/>
+      <text x="14" y="24" font-family="Consolas, monospace" font-weight="700" font-size="12.5" fill="#B86BFF">PhoneBox Agent  :8765</text>
+      <text x="14" y="45" font-family="'Segoe UI', Arial, sans-serif" font-size="11.5" fill="#D4D4DC">Quotas · Work Sessions · Weather · Push API</text>
+      <text x="14" y="65" font-family="Consolas, monospace" font-size="10.5" fill="#8C8C96">window.phonebox.on('quotas'|'work'|'push'|'weather')</text>
+    </g>
+
+    <!-- zzz-bridge -->
+    <g transform="translate(16, 144)">
+      <rect width="308" height="94" rx="12" fill="#1B1B22" stroke="#10C9A0" stroke-width="1.5"/>
+      <text x="14" y="24" font-family="Consolas, monospace" font-weight="700" font-size="12.5" fill="#10C9A0">zzz-bridge  :37280</text>
+      <text x="294" y="24" text-anchor="end" font-family="Consolas, monospace" font-size="10.5" fill="#6F6F79">scripts/bridge.py</text>
+      <text x="14" y="45" font-family="'Segoe UI', Arial, sans-serif" font-size="11.5" fill="#D4D4DC">Assets · Fonts · Cover Cache · Stream Proxy</text>
+      <text x="14" y="64" font-family="'Segoe UI', Arial, sans-serif" font-size="11.5" fill="#D4D4DC">Play Queue · /preview/ · /ncm/setup (local-only)</text>
+      <text x="14" y="82" font-family="Consolas, monospace" font-size="10.5" fill="#8C8C96">CORS * + Private-Network · Python 3.9+ stdlib</text>
+    </g>
+  </g>
+
+  <!-- Right Panel: Integrations & Sources -->
+  <g transform="translate(822, 66)">
+    <!-- Push hooks -->
+    <rect width="272" height="72" rx="12" fill="#18181E" stroke="#FF8A3D" stroke-width="1.5"/>
+    <text x="16" y="24" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#FF8A3D">AI Hooks &amp; Scripts</text>
+    <text x="16" y="44" font-family="'Segoe UI', Arial, sans-serif" font-size="11.5" fill="#D4D4DC">push-task.py / curl / CI hooks</text>
+    <text x="16" y="61" font-family="Consolas, monospace" font-size="10.5" fill="#8C8C96">POST /api/push/zzz-task-&lt;agent&gt;</text>
+
+    <!-- NCM Sidecar -->
+    <rect y="91" width="272" height="72" rx="12" fill="#18181E" stroke="#D8FA00" stroke-width="1.5"/>
+    <text x="16" y="115" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#D8FA00">NCM Sidecar  :3000</text>
+    <text x="16" y="135" font-family="'Segoe UI', Arial, sans-serif" font-size="11.5" fill="#D4D4DC">NeteaseCloudMusicApi + mpv (opt.)</text>
+    <text x="16" y="152" font-family="Consolas, monospace" font-size="10.5" fill="#8C8C96">Auto-managed · Cookie stays in .env</text>
+
+    <!-- Telemetry & Local Assets -->
+    <rect y="182" width="272" height="72" rx="12" fill="#18181E" stroke="#5B9BFF" stroke-width="1.5"/>
+    <text x="16" y="206" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#5B9BFF">Telemetry &amp; Assets</text>
+    <text x="16" y="226" font-family="'Segoe UI', Arial, sans-serif" font-size="11.5" fill="#D4D4DC">ADB Battery · agy CLI · assets/</text>
+    <text x="16" y="243" font-family="Consolas, monospace" font-size="10.5" fill="#8C8C96">local-assets/ (private, git-ignored)</text>
+  </g>
+
+  <!-- Connection Arrows -->
+  <!-- Agent -> Phone -->
+  <line x1="426" y1="152" x2="322" y2="152" stroke="#B86BFF" stroke-width="2.2" marker-end="url(#arrowPurple)"/>
+  <text x="364" y="143" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" fill="#B86BFF">push data</text>
+
+  <!-- Phone <-> Bridge -->
+  <line x1="322" y1="256" x2="420" y2="256" stroke="#10C9A0" stroke-width="2.2" marker-end="url(#arrowCyan)" marker-start="url(#arrowCyan)"/>
+  <text x="364" y="245" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" fill="#10C9A0">HTTP / Audio</text>
+  <text x="364" y="274" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#8C8C96">adb reverse</text>
+
+  <!-- Hooks -> Agent -->
+  <line x1="820" y1="104" x2="740" y2="144" stroke="#FF8A3D" stroke-width="2" marker-end="url(#arrowOrange)"/>
+  <text x="786" y="110" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#FF8A3D">POST</text>
+
+  <!-- Bridge -> NCM -->
+  <line x1="736" y1="242" x2="816" y2="198" stroke="#D8FA00" stroke-width="2" marker-end="url(#arrowLime)"/>
+
+  <!-- Bridge -> Telemetry -->
+  <line x1="736" y1="274" x2="816" y2="284" stroke="#10C9A0" stroke-width="2" marker-end="url(#arrowCyan)"/>
+</svg>
