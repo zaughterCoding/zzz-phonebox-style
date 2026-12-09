@@ -8,12 +8,14 @@ original file is served, exactly as before.
 import hashlib
 import os
 import threading
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-WIDTHS = (480, 1280, 1920, 2560)
+WIDTHS = (240, 480, 960, 1280, 1600, 1920, 2560)
 
 try:
-    from PIL import Image, features
+    from PIL import Image, ImageEnhance, ImageFilter, features
     Image.MAX_IMAGE_PIXELS = None  # local, trusted pictures far above Pillow's decompression-bomb default
     WEBP = features.check('webp')
 except ImportError:  # optional dependency
@@ -22,6 +24,8 @@ except ImportError:  # optional dependency
 
 _locks = {}
 _locks_guard = threading.Lock()
+_requests = 0
+_priority = threading.Condition()
 
 
 def available():
@@ -33,53 +37,102 @@ def _lock(key):
         return _locks.setdefault(key, threading.Lock())
 
 
-def cache_path(cache_dir, src, width):
+@contextmanager
+def request_priority():
+    global _requests
+    with _priority:
+        _requests += 1
+    try:
+        yield
+    finally:
+        with _priority:
+            _requests -= 1
+            if not _requests:
+                _priority.notify_all()
+
+
+def cache_path(cache_dir, src, width, blur=False):
     st = src.stat()
-    key = hashlib.sha1(f'{src.resolve()}|{st.st_mtime_ns}|{st.st_size}|{width}'.encode('utf-8')).hexdigest()[:20]
+    key = f'{src.resolve()}|{st.st_mtime_ns}|{st.st_size}|{width}' + ('|blur' if blur else '')
+    key = hashlib.sha1(key.encode('utf-8')).hexdigest()[:20]
     return Path(cache_dir) / (key + ('.webp' if WEBP else '.jpg'))
 
 
-def scaled(cache_dir, src, width):
-    """Path of a copy of `src` at most `width` px wide (created on first use), or None when that is not possible
-    or not useful (no Pillow, unsupported width, picture already that small)."""
+def scaled(cache_dir, src, width, blur=False):
+    """Return a cached copy, or None for unsupported requests or unblurred originals already small enough."""
     if Image is None or width not in WIDTHS:
         return None
     src = Path(src)
-    out = cache_path(cache_dir, src, width)
-    if out.is_file():
-        return out
-    with _lock(str(out)):
-        if out.is_file():
-            return out
-        with Image.open(src) as im:
-            if im.width <= width:
-                return None
-            factor = max(1, im.width // (width * 2))
-            if factor > 1:
-                im.draft(None, (im.width // factor, im.height // factor))  # JPEG: decode at reduced size
-            img = im
-            if img.mode not in ('RGB', 'RGBA'):  # palette / grey / 16-bit PNGs: reduce() and WebP want RGB(A)
-                alpha = 'A' in img.getbands() or 'transparency' in img.info
-                img = img.convert('RGBA' if alpha else 'RGB')
-            img = img.reduce(factor) if factor > 1 else img.copy()
-        height = max(1, round(img.height * width / img.width))
-        img = img.resize((width, height), Image.LANCZOS)
+    out = cache_path(cache_dir, src, width, blur)
+    _generate(src, [(width, blur, out)])
+    return out if out.is_file() else None
+
+
+def warm_source(cache_dir, src, specs):
+    """Generate missing variants in one decode and return the number created."""
+    if not available():
+        return 0
+    src = Path(src)
+    specs = {(spec, False) if isinstance(spec, int) else tuple(spec) for spec in specs}
+    variants = [(w, blur, cache_path(cache_dir, src, w, blur))
+                for w, blur in sorted(specs, reverse=True) if w in WIDTHS]
+    return _generate(src, variants, background=True)
+
+
+def _generate(src, variants, background=False):
+    made = 0
+    with ExitStack() as stack:
+        original = base = source_width = None
+        for width, blur, out in variants:
+            if out.is_file():
+                continue
+            if background:
+                with _priority:
+                    _priority.wait_for(lambda: not _requests)
+            with _lock(str(out)):
+                if out.is_file():
+                    continue
+                if source_width is None:
+                    original = stack.enter_context(Image.open(src))
+                    source_width, source_height = original.size
+                if source_width <= width and not blur:
+                    continue
+                if base is None:
+                    factor = max(1, source_width // (width * 2))
+                    if factor > 1:
+                        original.draft(None, (original.width // factor, original.height // factor))
+                    base = original
+                    if base.mode not in ('RGB', 'RGBA'):
+                        alpha = 'A' in base.getbands() or 'transparency' in base.info
+                        base = base.convert('RGBA' if alpha else 'RGB')
+                if base.width > width:
+                    height = max(1, round(source_height * width / source_width))
+                    base = base.resize((width, height), Image.LANCZOS, reducing_gap=2)
+                if original is not None and base is not original:
+                    original.close()  # Release the full-size decode before yielding to HTTP.
+                    original = None
+                _save(base, out, blur)
+                made += 1
+    return made
+
+
+def _save(img, out, blur):
+    if blur:
+        img = img.filter(ImageFilter.GaussianBlur(radius=9))
+        img = ImageEnhance.Color(img).enhance(1.28)
+        img = ImageEnhance.Brightness(img).enhance(0.36)
+    if not WEBP and 'A' in img.getbands():
+        bg = Image.new('RGB', img.size, (0, 0, 0))
+        bg.paste(img, mask=img.getchannel('A'))
+        img = bg
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent) as tmp_dir:
+        tmp = Path(tmp_dir) / out.name
         if WEBP:
-            img = img.convert('RGBA' if 'A' in img.getbands() else 'RGB')
+            img.save(tmp, 'WEBP', quality=80 if blur else 86, method=4)
         else:
-            if 'A' in img.getbands():
-                bg = Image.new('RGB', img.size, (0, 0, 0))
-                bg.paste(img, mask=img.getchannel('A'))
-                img = bg
-            img = img.convert('RGB')
-        out.parent.mkdir(parents=True, exist_ok=True)
-        tmp = out.with_name(out.name + f'.{os.getpid()}.tmp')
-        if WEBP:
-            img.save(tmp, 'WEBP', quality=86, method=4)
-        else:
-            img.save(tmp, 'JPEG', quality=88, optimize=True, progressive=True)
+            img.save(tmp, 'JPEG', quality=84 if blur else 88, optimize=True, progressive=True)
         os.replace(tmp, out)
-        return out
 
 
 def prune(cache_dir, keep):
@@ -101,7 +154,7 @@ class Warmer:
     switch to each mindscape is already fast. Stops with the bridge."""
 
     def __init__(self, cache_dir, list_sources, widths, log):
-        self.cache_dir, self.list_sources, self.widths, self.log = cache_dir, list_sources, widths, log
+        self.cache_dir, self.list_sources, self.specs, self.log = cache_dir, list_sources, tuple(widths), log
         self.stopped = threading.Event()
 
     def start(self):
@@ -111,23 +164,18 @@ class Warmer:
     def _run(self):
         made, sources = 0, list(self.list_sources())
         for src in sources:
-            for w in self.widths:
-                if self.stopped.is_set():
-                    return
-                try:
-                    existed = cache_path(self.cache_dir, src, w).is_file()
-                    out = scaled(self.cache_dir, src, w)
-                except (OSError, ValueError, MemoryError) as e:
-                    self.log(f'scale: skipped {Path(src).name} ({e.__class__.__name__})')
-                    continue
-                if out:
-                    made += not existed
+            if self.stopped.is_set():
+                return
+            try:
+                made += warm_source(self.cache_dir, src, self.specs)
+            except (OSError, ValueError, MemoryError) as e:
+                self.log(f'scale: skipped {Path(src).name} ({e.__class__.__name__})')
         if self.stopped.is_set():
             return
         keep = []
         for src in sources:  # copies of every width stay; only those of renamed / edited / removed pictures go
             try:
-                keep += [cache_path(self.cache_dir, src, w) for w in WIDTHS]
+                keep += [cache_path(self.cache_dir, src, w, blur) for w in WIDTHS for blur in (False, True)]
             except OSError:
                 pass
         prune(self.cache_dir, keep)

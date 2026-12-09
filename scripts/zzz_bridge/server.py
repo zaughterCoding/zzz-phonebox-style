@@ -3,8 +3,8 @@
   GET  /healthz                     what is running (no secrets)
   GET  /assets/<path>               the theme's local files (images, fonts, avatars) for the sandboxed widgets
   GET  /local-assets/<path>         the private, git-ignored material library (never redistributed);
-                                    ?w=480|1280|1920|2560 serves a cached screen-sized copy when Pillow is installed
-  GET  /api/local-assets/mindscapes {"files": ["local-assets/mindscapes/<file>", ...], "scaled": Pillow available}
+                                    ?w=<width> serves a cached copy with Pillow; &blur=1 pre-blurs it
+  GET  /api/local-assets/mindscapes {"files": ["local-assets/mindscapes/<file>", ...], "scaled": bool, "preblur": bool}
   GET  /api/local-assets/tickets    {"months": {"1": "local-assets/check-in-tickets-v2/<file>", ...}}
   GET  /api/phone/battery          Android phone battery reading via adb
   GET  /api/quotas/antigravity     Antigravity quota provider via agy
@@ -63,7 +63,7 @@ STATIC = {'assets': ROOT / 'assets', 'local-assets': ROOT / 'local-assets',
 
 IMAGE_EXT = {'.png', '.jpg', '.jpeg', '.webp'}
 SCALED_CACHE = ROOT / 'local-assets' / '.scaled-cache'
-MINDSCAPE_WIDTHS = (480, 2560)  # what the home page asks for: blurred backdrop + a typical landscape phone
+MINDSCAPE_SPECS = ((1280, False), (240, True))
 MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
           'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -537,7 +537,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(k, v)
         self.end_headers()
         if self.command != 'HEAD':
-            self.wfile.write(body)
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
 
     def do_OPTIONS(self):
         self.send_response(204)
@@ -581,7 +584,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/music/state':
             return self._send(200, m.state())
         if path == '/api/local-assets/mindscapes':
-            return self._send(200, {'files': local_mindscapes(), 'scaled': scaled.available()},
+            return self._send(200, {'files': local_mindscapes(), 'scaled': scaled.available(), 'preblur': scaled.available()},
                               extra={'Cache-Control': 'no-store'})
         if path == '/api/local-assets/tickets':
             return self._send(200, {'months': local_tickets()}, extra={'Cache-Control': 'no-store'})
@@ -597,9 +600,12 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith('/music/stream/'):
             return self._stream(path.rsplit('/', 1)[1])
         if parts[0] in STATIC and len(parts) == 2:
-            width = urllib.parse.parse_qs(url.query).get('w', [''])[0]
-            if parts[0] == 'local-assets' and width.isdigit():
-                return self._static_scaled(parts[1], int(width))
+            if parts[0] == 'local-assets':
+                qs = urllib.parse.parse_qs(url.query)
+                width = qs.get('w', [''])[0]
+                if width.isdecimal():
+                    blur = qs.get('blur', [''])[0].lower() in ('1', 'true')
+                    return self._static_scaled(parts[1], int(width), blur=blur)
             return self._static(STATIC[parts[0]], parts[1])
         if path in ('/preview', '/preview/'):
             return self._static(STATIC['preview'], 'index.html')
@@ -882,7 +888,7 @@ class Handler(BaseHTTPRequestHandler):
                 except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
                     pass
 
-    def _static_scaled(self, rel, width):
+    def _static_scaled(self, rel, width, blur=False):
         base = STATIC['local-assets'].resolve()
         target = (base / rel).resolve()
         if base not in target.parents or not target.is_file():
@@ -890,7 +896,8 @@ class Handler(BaseHTTPRequestHandler):
         out = None
         if target.suffix.lower() in IMAGE_EXT:
             try:
-                out = scaled.scaled(SCALED_CACHE, target, width)
+                with scaled.request_priority():
+                    out = scaled.scaled(SCALED_CACHE, target, width, blur=blur)
             except (OSError, ValueError, MemoryError) as e:
                 log(f'scale: {target.name} failed ({e.__class__.__name__}); serving the original')
         if not out:
@@ -957,7 +964,7 @@ def serve(settings):
     Handler.antigravity_quota = AntigravityQuotaMonitor(settings)
     Handler.music = Music(settings)
     adb_watch = AdbReverseWatcher(settings)
-    warmer = scaled.Warmer(SCALED_CACHE, lambda: [ROOT / p for p in local_mindscapes()], MINDSCAPE_WIDTHS, log)
+    warmer = scaled.Warmer(SCALED_CACHE, lambda: [ROOT / p for p in local_mindscapes()], MINDSCAPE_SPECS, log)
     httpd = None
     try:
         try:

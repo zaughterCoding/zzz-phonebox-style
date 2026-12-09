@@ -4,7 +4,6 @@
   .scr { position: relative; height: 100%; overflow: hidden; background: #0B0B0E;
     --mt: 11vh; --mb: 15.5vh;                                   /* top bar & bottom dock heights */
     --mh: calc(100vh - var(--mt) - var(--mb));                  /* exact height strictly between the two bars */
-    --ar: 1.814;                                                /* mindscape native aspect ratio (updated on load) */
     --rw: calc((var(--mh) - 25.2vh) * 1.4252);                  /* rail width: ticket (494.4:346.9) + gap + weather fill the column height */
     --hw: 1.15vw;                                               /* vertical hazard divider width */
     --bw: .26vw; }                                              /* its black frame */
@@ -15,7 +14,8 @@
   /* ambient backdrop: the current mindscape, heavily blurred, with fine dot + stripe texture */
   .amb { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
   .amb img { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; object-position: 35% 40%;
-    filter: blur(28px) saturate(1.28) brightness(.36); opacity: 0; transition: opacity 1s ease; }
+    filter: blur(28px) saturate(1.28) brightness(.36); opacity: 0; transition: opacity .38s ease; will-change: opacity; }
+  .amb.preblur img { filter: none; }
   .amb img.on { opacity: 1; }
   .amb::after { content: ""; position: absolute; inset: 0;
     background: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.3px) 0 0 / 1.1vh 1.1vh,
@@ -33,8 +33,9 @@
     background: repeating-linear-gradient(-45deg, #D8FA00 0 1.05vh, #000 1.05vh 2.1vh); }
 
   /* ---------- right stage: exact height between bars -> full uncropped mindscape by native aspect ratio ---------- */
-  .stage { position: relative; flex: none; height: 100%; width: min(70vw, calc(var(--mh) * var(--ar))); z-index: 1; cursor: pointer; overflow: hidden; background: #0B0B0E; }
-  .stage img.ms { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; opacity: 0; transition: opacity 1s ease; }
+  .stage { --ar: 1.814; position: relative; flex: none; height: 100%; width: min(70vw, calc(var(--mh) * var(--ar))); z-index: 1; cursor: pointer; overflow: hidden; background: #0B0B0E; }
+  .stage, .nb, .lockb { touch-action: manipulation; }
+  .stage img.ms { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; opacity: 0; transition: opacity .38s ease; will-change: opacity; }
   .stage img.ms.on { opacity: 1; }
   .stage .fb { position: absolute; inset: 0; }
   .stage .fb .zzz-media, .stage .fb svg { width: 100%; height: 100%; object-fit: cover; object-position: center; }
@@ -170,13 +171,14 @@
   .nb svg { flex: none; width: 4.2vh; height: 4.2vh; min-width: 16px; min-height: 16px; stroke: currentColor; }
   .nb span { font-family: var(--zzz-font-cjk); font-weight: 900; font-size: 2.7vh; letter-spacing: .06em; white-space: nowrap; }
   .nb.pri { background: var(--zzz-acid); color: #000; box-shadow: inset 0 .35vh 0 rgba(255,255,255,.45), 0 4px 0 #000, 0 0 2vh rgba(216,250,0,.25); }
-  .nb:active { transform: skewX(-12deg) translateY(2px); box-shadow: inset 0 .35vh 0 rgba(255,255,255,.1), 0 2px 0 #000; }
-  .nb:not(.pri):active, .nb.flash { background: var(--zzz-acid); color: #000; }
+  .nb:active, .nb.pri.flash { transform: skewX(-12deg) translateY(2px); box-shadow: inset 0 .35vh 0 rgba(255,255,255,.1), 0 2px 0 #000; }
+  .nb.pri.loading .in { animation: art-loading .9s ease-in-out infinite; }
+  @keyframes art-loading { 50% { opacity: .65; } }
+  .nb:not(.pri):active, .nb:not(.pri).flash { background: var(--zzz-acid); color: #000; }
   .dr { justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: .7vh; min-width: 0; }
   .dr .zzz-tag { font-size: 2vh; }
   .cd { width: 11vw; height: .7vh; background: #1C1C22; border-radius: 99px; overflow: hidden; box-shadow: 0 0 0 1px #000, 0 0 0 2px #26262C; }
-  .cd i { display: block; height: 100%; width: 100%; background: var(--zzz-acid); box-shadow: 0 0 .8vh rgba(216,250,0,.7); border-radius: 99px; }
-  .cd i.run { transition: width 1s linear; }
+  .cd i { transform-origin: left center; will-change: transform; display: block; height: 100%; width: 100%; background: var(--zzz-acid); box-shadow: 0 0 .8vh rgba(216,250,0,.7); border-radius: 99px; }
 </style>
 <div class="scr zzz-crt" id="scr">
   <header class="top">
@@ -241,7 +243,7 @@
       </button>
     </div>
     <div class="dc" id="dc"></div>
-    <div class="dr"><span class="zzz-tag zzz-rec">HDD-SYS // <b>ONLINE</b></span><span class="zzz-tag" id="nextIn">NEXT --s</span><span class="cd"><i id="cdBar"></i></span></div>
+    <div class="dr"><span class="zzz-tag zzz-rec">HDD-SYS // <b>ONLINE</b></span><span class="zzz-tag" id="nextIn">NEXT <b id="nextVal">--s</b></span><span class="cd"><i id="cdBar"></i></span></div>
   </nav>
 </div>
 <script>
@@ -328,13 +330,21 @@
   // ------------------------------------------------------------------ mindscape stage
   var layers = [].slice.call(document.querySelectorAll('.stage img.ms'));
   var ambLayers = [].slice.call(document.querySelectorAll('.amb img'));
-  var front = 0, list = [], cur = -1, timer = null, nextAt = 0, capTimer = null, locked = false;
+  var stage = $('stage'), amb = document.querySelector('.amb');
+  var front = 0, list = [], deck = [], current = null, lastAr = 1.814, capTimer = null;
+  var switchSeq = 0, switching = false, locked = false, loadingList = false;
+  var autoTimer, lookTimer, retryTimer, pulseTimer, artButton, lastTap = -Infinity;
+  var preloads = new Map();
+  var bar = $('cdBar'), lbl = $('nextIn'), cdValue = $('nextVal'), cdPrefix = lbl.firstChild;
+  var nextAt = 0, held = 0, cdTimer, cdAnimation;
   function nameOf(p) { return p.split('/').pop().replace(/\.\w+$/, '').replace(/^\d+\s*[-_·]\s*/, '').replace(/^Mindscape\s+/i, '').replace(/\s+Full$/i, ''); }
   function caption(t) {
     $('capName').textContent = t; $('cap').classList.remove('dim');
     clearTimeout(capTimer); capTimer = setTimeout(function () { $('cap').classList.add('dim'); }, 6000);
   }
   function fallbackBg() {
+    stopCountdown(true);
+    countdown();
     $('fb').replaceChildren();
     ZZZ.media($('fb'), ((H.posters || [])[0]) || ['home/poster-1.jpg', 'home/poster-1.svg'], function () {
       var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg');
@@ -346,72 +356,196 @@
     });
     caption('NEW ERIDU');
   }
-  /*
-   * Mindscapes are often 8-10K pictures. The bridge serves screen-sized copies (?w=, when Pillow is installed; else the
-   * original), the picture is decoded before it is swapped in, and only one load runs at a time: taps during a load
-   * just remember the newest pick, which is shown as soon as the current one is ready. Cancelling a load on every tap
-   * used to leave the picture unchanged and stall the page (and its countdown) on repeated huge decodes.
-   */
   var MSW = (function () {
-    var px = Math.max(screen.width || 0, screen.height || 0, window.innerWidth || 0) * (window.devicePixelRatio || 1);
-    return px <= 1280 ? 1280 : px <= 1920 ? 1920 : 2560;
+    var vw = window.innerWidth || screen.width || 1280, vh = window.innerHeight || screen.height || 720;
+    var stageCssW = Math.min(vw * 0.72, vh * 0.75 * 1.85);
+    var px = stageCssW * Math.min(window.devicePixelRatio || 1, 2);
+    return px <= 960 ? 960 : px <= 1400 ? 1280 : px <= 1760 ? 1600 : 1920;
   })();
-  var canScale = false; // the bridge has Pillow: ask for sized copies (else one URL, so the backdrop reuses the download)
+  var canScale = false, canPreblur = false;
   function msUrl(path, w) { return ZZZ.asset(path) + (canScale ? '?w=' + w : ''); }
-  function decoded(img, url) {
+  function ambUrl(path) { return canPreblur ? ZZZ.asset(path) + '?w=240&blur=1' : msUrl(path, 480); }
+
+  function decoded(url, signal) {
     return new Promise(function (resolve, reject) {
-      img.onload = function () { if (img.decode) img.decode().then(resolve, resolve); else resolve(); };
-      img.onerror = reject;
+      var img = new Image();
+      img.decoding = 'async';
+      var timeout = setTimeout(fail, 8000);
+      function finish() {
+        clearTimeout(timeout);
+        signal.removeEventListener('abort', fail);
+        img.onload = img.onerror = null;
+      }
+      function fail() {
+        finish();
+        img.removeAttribute('src');
+        reject(new Error('Mindscape image unavailable'));
+      }
+      function ready() { finish(); resolve(img); }
+      signal.addEventListener('abort', fail);
+      img.onload = function () { if (img.decode) img.decode().then(ready, fail); else ready(); };
+      img.onerror = fail;
       img.src = url;
     });
   }
-  var loadingPath = null, wantedPath = null;
-  function show(path) {
-    wantedPath = path;
-    if (loadingPath) return;
-    loadingPath = path; wantedPath = null;
-    var pre = new Image();
-    pre.decoding = 'async';
-    decoded(pre, msUrl(path, MSW)).then(function () {
-      if (wantedPath && list.indexOf(wantedPath) >= 0) return; // a newer pick is waiting: skip this one
-      var nextIdx = 1 - front, back = layers[nextIdx];
-      if (pre.naturalWidth && pre.naturalHeight) $('scr').style.setProperty('--ar', (pre.naturalWidth / pre.naturalHeight).toFixed(4));
-      back.src = pre.src; // already decoded, so the swap itself is cheap
-      if (ambLayers[nextIdx]) {
-        ambLayers[nextIdx].src = msUrl(path, 480); // heavily blurred anyway
-        ambLayers[nextIdx].classList.add('on');
-        if (ambLayers[front]) ambLayers[front].classList.remove('on');
+  function preload(path) {
+    var entry = preloads.get(path);
+    if (entry) {
+      preloads.delete(path);
+    } else {
+      var controller = new AbortController(), src = msUrl(path, MSW), bg = ambUrl(path);
+      var art = decoded(src, controller.signal);
+      entry = { controller: controller, ready: false };
+      var backdrop = bg === src ? art : decoded(bg, controller.signal).catch(function () { return null; });
+      entry.promise = Promise.all([art, backdrop]).then(function (images) {
+        entry.ready = true;
+        return images;
+      }, function () {
+        if (preloads.get(path) === entry) preloads.delete(path);
+        controller.abort();
+        return null;
+      });
+    }
+    preloads.set(path, entry);
+    if (preloads.size > 4) {
+      var oldest = preloads.keys().next().value;
+      preloads.get(oldest).controller.abort();
+      preloads.delete(oldest);
+    }
+    return entry;
+  }
+  function fillDeck(count, avoid) {
+    while (list.length && deck.length < count) {
+      var batch = list.slice();
+      for (var i = batch.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1)), p = batch[i];
+        batch[i] = batch[j]; batch[j] = p;
       }
-      back.classList.add('on'); layers[front].classList.remove('on'); front = nextIdx;
-      $('fb').replaceChildren(); caption(nameOf(path));
-    }, function () {
-      list = list.filter(function (p) { return p !== path; });
-      if (!list.length) { fallbackBg(); ZZZ.suspect(function () { if (!list.length) loadList(); }); }
-      else if (!wantedPath) wantedPath = pick();
-    }).then(function () {
-      loadingPath = null;
-      var next = wantedPath; wantedPath = null;
-      if (next && list.indexOf(next) >= 0) show(next);
-    });
+      var previous = deck.length ? deck[deck.length - 1] : avoid;
+      if (batch.length > 1 && batch[0] === previous) {
+        var j = 1 + Math.floor(Math.random() * (batch.length - 1));
+        batch[0] = batch[j]; batch[j] = previous;
+      }
+      deck = deck.concat(batch);
+    }
   }
-  function pick() {
-    var avoid = wantedPath || loadingPath || list[cur], i;
-    do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && list[i] === avoid);
-    return list[i];
+  function lookAhead() {
+    if (list.length < 2) return;
+    fillDeck(2, current);
+    deck.slice(0, 2).forEach(preload);
   }
-  function shuffle() {
-    if (!list.length) return;
-    var path = pick();
-    cur = list.indexOf(path); show(path);
-    arm();
+  function decodeLayers(back, ambBack) {
+    if (!back.decode) return Promise.resolve();
+    var timeout;
+    return Promise.race([
+      new Promise(function (resolve) { timeout = setTimeout(resolve, 120); }),
+      Promise.all([back.decode(), ambBack && ambBack.decode()]).catch(function () {})
+    ]).then(function () { clearTimeout(timeout); });
   }
-  // (re)start the auto-rotation from a full SEC cycle; while locked, no timer runs and the picture stays put
-  function arm() {
-    clearInterval(timer); timer = null;
-    if (!locked && list.length) { timer = setInterval(shuffle, SEC * 1000); nextAt = Date.now() + SEC * 1000; }
-    else nextAt = 0;
-    cdLast = -1;
+  async function switchArt() {
+    var seq = ++switchSeq;
+    stopCountdown();
+    clearTimeout(lookTimer);
+    stopPulse();
+    switching = true;
     countdown();
+    for (var tries = 0; tries < 3 && list.length; tries++) {
+      fillDeck(1, current);
+      // A superseded switch can consume the rest of a deck while the same image stays on screen.
+      if (list.length > 1 && deck[0] === current) {
+        deck.shift();
+        fillDeck(1, current);
+      }
+      var path = deck.shift();
+      if (path !== current) {
+        var entry = preload(path);
+        if (!entry.ready) pulseTimer = setTimeout(function () {
+          if (seq === switchSeq && artButton) artButton.classList.add('loading');
+        }, 180);
+        var images = await entry.promise;
+        if (seq !== switchSeq) return;
+        if (!images) {
+          stopPulse();
+          if (preloads.get(path) === entry) preloads.delete(path);
+          ZZZ.suspect();
+          continue;
+        }
+        var nextIdx = 1 - front, back = layers[nextIdx], ambBack = ambLayers[nextIdx];
+        var art = images[0], backdrop = images[1];
+        back.src = art.src;
+        if (backdrop) ambBack.src = backdrop.src;
+        await decodeLayers(back, backdrop ? ambBack : null);
+        if (seq !== switchSeq) return;
+        if (art.naturalWidth && art.naturalHeight) {
+          var ar = art.naturalWidth / art.naturalHeight;
+          if (Math.abs(ar - lastAr) > .025) {
+            stage.style.setProperty('--ar', ar.toFixed(4));
+            lastAr = ar;
+          }
+        }
+        back.classList.add('on'); layers[front].classList.remove('on');
+        ambBack.classList.toggle('on', !!backdrop); ambLayers[front].classList.remove('on');
+        front = nextIdx; current = path;
+        $('fb').replaceChildren(); caption(nameOf(path));
+      }
+      switching = false;
+      stopPulse();
+      arm();
+      lookTimer = setTimeout(lookAhead, 150);
+      return;
+    }
+    switching = false;
+    if (current && list.length) {
+      arm();
+      return;
+    }
+    current = null;
+    layers[front].classList.remove('on');
+    ambLayers[front].classList.remove('on');
+    fallbackBg();
+    retryList();
+  }
+  function stopPulse() {
+    clearTimeout(pulseTimer);
+    if (artButton) artButton.classList.remove('loading');
+  }
+  function stopCountdown(reset) {
+    clearTimeout(autoTimer);
+    clearTimeout(cdTimer);
+    if (reset) {
+      if (cdAnimation) cdAnimation.cancel();
+      cdAnimation = null;
+      held = 0;
+      bar.style.transform = '';
+    } else {
+      if (nextAt) held = Math.max(0, nextAt - Date.now());
+      if (cdAnimation) cdAnimation.pause();
+    }
+    nextAt = 0;
+  }
+  function autoNext() {
+    if (!locked && !switching && list.length) switchArt();
+  }
+  function arm() {
+    if (!locked && !switching && current) {
+      var duration = SEC * 1000;
+      nextAt = Date.now() + duration;
+      if (cdAnimation) cdAnimation.cancel();
+      if (bar.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        cdAnimation = bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }],
+          { duration: duration, easing: 'linear', fill: 'forwards' });
+      }
+      autoTimer = setTimeout(autoNext, duration);
+    }
+    countdown();
+  }
+  function countdown() {
+    var remaining = nextAt ? Math.max(0, nextAt - Date.now()) : held;
+    var left = Math.ceil(remaining / 1000);
+    var prefix = locked ? '' : 'NEXT ', value = locked ? 'LOCKED' : left ? left + 's' : '--s';
+    if (cdPrefix.data !== prefix) cdPrefix.data = prefix;
+    if (cdValue.textContent !== value) cdValue.textContent = value;
+    if (nextAt && remaining) cdTimer = setTimeout(countdown, remaining % 1000 || 1000);
   }
   function setLock(v) {
     locked = !!v;
@@ -419,23 +553,44 @@
     b.classList.toggle('locked', locked);
     b.setAttribute('aria-pressed', String(locked));
     b.setAttribute('aria-label', locked ? '解锁影画' : '锁定影画');
+    lbl.classList.toggle('lk', locked);
+    stopCountdown(locked);
     arm();
   }
   $('lockBtn').onclick = function () { setLock(!locked); };
+  function retryList() {
+    clearTimeout(retryTimer);
+    function retry() {
+      if (current || switching) return;
+      if (list.length) switchArt(); else loadList();
+    }
+    retryTimer = setTimeout(retry, 30000);
+    ZZZ.suspect(retry);
+  }
   function loadList() {
+    if (loadingList || list.length) return;
+    loadingList = true;
     ZZZ.api('/api/local-assets/mindscapes').then(function (r) {
+      loadingList = false;
       list = (r && r.files) || [];
       canScale = !!(r && r.scaled);
-      if (list.length) shuffle(); else fallbackBg();
+      canPreblur = !!(r && r.preblur);
+      amb.classList.toggle('preblur', canPreblur);
+      if (list.length) switchArt(); else fallbackBg();
     }, function () {
-      if (!layers[front].classList.contains('on')) fallbackBg();
-      setTimeout(function () { if (!list.length) loadList(); }, 30000); // the bridge may start later
-      ZZZ.suspect(function () { if (!list.length) loadList(); });
+      loadingList = false;
+      fallbackBg();
+      retryList();
     });
   }
-  function nextArt() { if (list.length) shuffle(); else loadList(); }
+  function nextArt() {
+    var now = performance.now();
+    if (now - lastTap < 80) return;
+    lastTap = now;
+    if (list.length) switchArt(); else loadList();
+  }
   loadList();
-  $('stage').onclick = nextArt;
+  stage.onclick = nextArt;
 
   // ------------------------------------------------------------------ check-in ticket
   var MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -476,32 +631,23 @@
   // the click target is the solid ticket body only, so the PNG's transparent margins never swallow stage taps
   $('tkHit').onclick = function () { ZZZ.goto(ZZZ.page('work')); };
 
-  // ------------------------------------------------------------------ clock, date & mindscape countdown
-  var cdLast = -1;
-  function countdown() {
-    var bar = $('cdBar'), lbl = $('nextIn');
-    lbl.classList.toggle('lk', locked);
-    if (locked) { bar.classList.remove('run'); bar.style.width = '100%'; lbl.innerHTML = '<b>LOCKED</b>'; cdLast = -1; return; }
-    if (!nextAt) { bar.classList.remove('run'); bar.style.width = '100%'; lbl.innerHTML = 'NEXT <b>' + SEC + 's</b>'; return; }
-    var left = Math.max(0, Math.round((nextAt - Date.now()) / 1000));
-    lbl.innerHTML = 'NEXT <b>' + left + 's</b>';
-    var f = ZZZ.clamp(left / SEC, 0, 1);
-    bar.classList.toggle('run', cdLast >= 0 && f <= cdLast); // animate the drain, snap back on refill
-    if (f > cdLast) void bar.offsetWidth;
-    bar.style.width = (f * 100).toFixed(2) + '%';
-    cdLast = f;
+  // ------------------------------------------------------------------ clock & date
+  var clockText = {};
+  function clockValue(id, value) {
+    if (clockText[id] === value) return;
+    clockText[id] = value;
+    $(id).textContent = value;
   }
   function tick() {
     var d = new Date(), p = ZZZ.pad;
-    $('dYmd').textContent = d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate());
-    $('dWd').textContent = WD[d.getDay()];
-    $('hm').textContent = p(d.getHours()) + ':' + p(d.getMinutes());
-    $('ss').textContent = ':' + p(d.getSeconds());
-    $('sideA').textContent = WD_CN[d.getDay()] + ' · ' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
-    $('sideB').textContent = DISTRICT;
-    countdown();
+    clockValue('dYmd', d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate()));
+    clockValue('dWd', WD[d.getDay()]);
+    clockValue('hm', p(d.getHours()) + ':' + p(d.getMinutes()));
+    clockValue('ss', ':' + p(d.getSeconds()));
+    clockValue('sideA', WD_CN[d.getDay()] + ' · ' + (d.getMonth() + 1) + '月' + d.getDate() + '日');
     if (tkMonth && d.getMonth() + 1 !== tkMonth) loadTicket(d.getMonth() + 1);
   }
+  $('sideB').textContent = DISTRICT;
   ZZZ.every(1000, tick);
 
   // ------------------------------------------------------------------ weather card
@@ -620,18 +766,25 @@
   }
   var NOTE = '<svg class="note" viewBox="0 0 24 24" fill="none" stroke="#D8FA00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="#D8FA00"/><circle cx="17.5" cy="16" r="2.5" fill="#D8FA00"/></svg>';
   var WORD = { busy: 'RUNNING', waiting: 'WAITING', error: 'ERROR' };
+  var liveSignature;
   function renderLive() {
     var pick = null, order = { error: 3, waiting: 2, busy: 1 };
     ZZZ.AGENTS.forEach(function (a) {
       var i = taskOf(a);
       if (order[i.state] && (!pick || order[i.state] > order[pick.info.state])) pick = { a: a, info: i };
     });
-    var box = $('live'), inner = $('liveIn'), trk = music && music.current;
+    var trk = music && music.current;
+    var who = pick && ZZZ.agentCfg(pick.a).label.toUpperCase();
+    var signature = JSON.stringify(pick ? ['work', who, pick.info] :
+      trk && trk.name ? ['music', trk.artist || '', trk.name, !!music.playing] : ['idle']);
+    if (signature === liveSignature) return;
+    liveSignature = signature;
+    var box = $('live'), inner = $('liveIn');
     inner.replaceChildren();
     if (pick) {
       var i = pick.info, st = ZZZ.el('span', 'st', WORD[i.state]);
       if (i.total != null && i.total > 0 && i.step != null) st.appendChild(ZZZ.el('b', null, i.isPct ? i.step + '%' : i.step + '/' + i.total));
-      inner.append(ZZZ.el('i', 'dot'), ZZZ.el('span', 'who', ZZZ.agentCfg(pick.a).label.toUpperCase()), ZZZ.el('span', 'sep', '·'), st);
+      inner.append(ZZZ.el('i', 'dot'), ZZZ.el('span', 'who', who), ZZZ.el('span', 'sep', '·'), st);
       if (i.stage) inner.append(ZZZ.el('span', 'sep', '｜'), ZZZ.el('span', 'ex', i.stage));
       liveMode = 'work'; box.className = 'hud-live ' + i.state;
     } else if (trk && trk.name) {
@@ -674,8 +827,12 @@
   items.forEach(function (it) {
     var b = ZZZ.el('button', 'nb' + (it.pri ? ' pri' : '')), inn = ZZZ.el('span', 'in');
     inn.innerHTML = ICON[it.ic]; inn.appendChild(ZZZ.el('span', null, it.cn)); b.appendChild(inn);
+    if (it.pri) artButton = b;
+    var flashTimer;
     b.onclick = function () {
-      if (!it.pri) { b.classList.add('flash'); setTimeout(function () { b.classList.remove('flash'); }, 220); }
+      b.classList.add('flash');
+      clearTimeout(flashTimer);
+      flashTimer = setTimeout(function () { b.classList.remove('flash'); }, it.pri ? 120 : 220);
       (it.fn || function () { ZZZ.goto(ZZZ.page(it.page)); })();
     };
     $('dc').appendChild(b);

@@ -6,6 +6,7 @@ html, body {
   font-family: var(--zzz-font-label);
   -webkit-user-select: none; user-select: none;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 img, video { display: block; }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
@@ -23,7 +24,6 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   background:
     repeating-linear-gradient(0deg, rgba(255,255,255,.028) 0 1px, transparent 1px 3px),
     radial-gradient(rgba(255,255,255,.035) 1px, transparent 1.2px) 0 0 / 6px 6px;
-  mix-blend-mode: screen;
 }
 
 /* concentric ripple background (dark grey rings, vinyl-ish) */
