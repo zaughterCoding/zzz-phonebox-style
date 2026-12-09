@@ -40,6 +40,18 @@ class LauncherTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 launcher.set_operator(bad)
 
+    def test_mindscape_seconds(self):
+        self.assertEqual(launcher.profile()['mindscapeSeconds'], 15)
+        launcher.set_mindscape_seconds('30')
+        cfg = json.loads(launcher.CONFIG.read_text(encoding='utf-8'))
+        self.assertEqual(cfg['home']['mindscapeSeconds'], 30)
+        self.assertEqual(cfg['home']['operator'], 'Zaughter')
+        self.assertEqual(launcher.profile()['mindscapeSeconds'], 30)
+        for bad in ('', 'abc', '4', '3601', '7.5', None, True, [10]):
+            with self.assertRaises(ValueError):
+                launcher.set_mindscape_seconds(bad)
+        self.assertEqual(launcher.profile()['mindscapeSeconds'], 30)
+
     def test_avatar_upload_replace_and_reset(self):
         launcher.save_avatar(PNG)
         p = launcher.profile()

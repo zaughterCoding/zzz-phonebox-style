@@ -532,7 +532,7 @@ python scripts/build.py --inline                             # 将 inlineAssets 
 | `quotaWindow` | `shortest` | 主展示窗口：`shortest`（最短/5h）、`weekly`（7d）或 label 关键字 |
 | `agents.<key>` | `gemini` / `gpt` / `claude` | 名称、副标题与三套头像候选列表 |
 | `home.operator` / `home.avatar` | `Zaughter` | 主页顶部用户胶囊名称与头像 |
-| `home.mindscapeSeconds` | `15` | 主页影画自动轮换间隔（秒） |
+| `home.mindscapeSeconds` | `15` | 主页影画自动轮换间隔（秒，5–3600）；也可在启动器「主页名片」里修改，手机端 1 分钟内自动生效 |
 | `music.tabs` | `夜鹿歌单` / `喜爱歌单` | 音像店两个 Tab 的显示标题 |
 | `quotas.lead` / `quotas.threshold` | `gemini` / `30` | 能量槽主力 AI 及触发自动轮换建议的剩余百分比阈值 |
 | `work.pushPrefix` / `work.staleMinutes` | `zzz-task-` / `30` | push 键前缀与过期忽略时长 |

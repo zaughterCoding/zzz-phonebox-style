@@ -23,6 +23,8 @@ AVATAR_STEM = 'avatar-custom'
 AVATAR_TYPES = {'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif'}
 MAX_AVATAR = 8 * 1024 * 1024
 DEFAULT_OPERATOR = 'Zaughter'
+DEFAULT_MINDSCAPE_SECONDS = 15
+MINDSCAPE_SECONDS_RANGE = (5, 3600)
 
 _lock = threading.RLock()
 _build_lock = threading.Lock()
@@ -80,11 +82,23 @@ def _rel(path):
     return path.relative_to(ROOT).as_posix()
 
 
+def mindscape_seconds(home):
+    """home.mindscapeSeconds clamped to the supported range (the default when missing or invalid)."""
+    try:
+        value = int(home.get('mindscapeSeconds'))
+    except (TypeError, ValueError):
+        return DEFAULT_MINDSCAPE_SECONDS
+    lo, hi = MINDSCAPE_SECONDS_RANGE
+    return min(hi, max(lo, value))
+
+
 def profile():
-    """What the phone needs: the name and, when uploaded here, the custom avatar (versioned by mtime)."""
+    """What the phone needs: the name, the mindscape interval and, when uploaded here, the custom avatar
+    (versioned by mtime)."""
     with _lock:
         home = read_config().get('home') or {}
-        out = {'operator': str(home.get('operator') or DEFAULT_OPERATOR), 'avatar': '', 'v': 0}
+        out = {'operator': str(home.get('operator') or DEFAULT_OPERATOR), 'avatar': '', 'v': 0,
+               'mindscapeSeconds': mindscape_seconds(home)}
         path = _custom_avatar()
         if path:
             out['avatar'] = _rel(path)
@@ -127,6 +141,22 @@ def set_operator(name):
     with _lock:
         cfg = read_config()
         cfg.setdefault('home', {})['operator'] = name
+        write_config(cfg)
+
+
+def set_mindscape_seconds(value):
+    lo, hi = MINDSCAPE_SECONDS_RANGE
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise ValueError('Invalid interval')
+    try:
+        seconds = float(str(value).strip())
+    except ValueError:
+        raise ValueError(f'切换间隔需为 {lo}–{hi} 之间的整数秒')
+    if seconds != int(seconds) or not lo <= seconds <= hi:
+        raise ValueError(f'切换间隔需为 {lo}–{hi} 之间的整数秒')
+    with _lock:
+        cfg = read_config()
+        cfg.setdefault('home', {})['mindscapeSeconds'] = int(seconds)
         write_config(cfg)
 
 

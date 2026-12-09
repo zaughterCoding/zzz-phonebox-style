@@ -19,7 +19,7 @@
   GET  /music/stream/<id>           302 to a fresh song URL (mock: a generated WAV)
   GET  /music/mock-cover/<id>.svg
   GET  /preview/… /dist/… /mock/…   the desktop preview (read-only)
-  GET  /api/profile                 home name + custom avatar set in the launcher (the widgets poll it)
+  GET  /api/profile                 home name, avatar + mindscape interval set in the launcher (the widgets poll it)
   GET  /launcher/  /launcher/api/*  local launcher page: PhoneBox address, profile, rebuild, adb (loopback only)
 
 Every answer carries CORS headers: a Custom HTML widget runs in an opaque origin ("null").
@@ -671,6 +671,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, self._launcher_state())
             if route == ('/launcher/api/profile', 'POST'):
                 launcher.set_operator(self._read_body(4096).get('operator'))
+                return self._send(200, self._launcher_state())
+            if route == ('/launcher/api/mindscape', 'POST'):
+                launcher.set_mindscape_seconds(self._read_body(4096).get('seconds'))
                 return self._send(200, self._launcher_state())
             if route == ('/launcher/api/avatar', 'POST'):
                 launcher.save_avatar(self._read_body(launcher.MAX_AVATAR, json_body=False))

@@ -21,7 +21,7 @@
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   .grow { flex: 1 1 260px; min-width: 0; }
   label { display: block; margin-bottom: 6px; }
-  input[type=text], input[type=url] { width: 100%; border: 1px solid #505058; border-radius: 6px; padding: 11px; background: #111114; color: inherit; font: inherit; }
+  input[type=text], input[type=url], input[type=number] { width: 100%; border: 1px solid #505058; border-radius: 6px; padding: 11px; background: #111114; color: inherit; font: inherit; }
   button, .button { display: inline-block; border: 1px solid #595961; border-radius: 6px; padding: 10px 16px; background: #303036; color: #f2f2f4; font: bold 14px system-ui, sans-serif; cursor: pointer; text-decoration: none; white-space: nowrap; }
   .primary { color: #131313; background: var(--lime); border-color: var(--lime); }
   button:disabled { opacity: .5; cursor: wait; }
@@ -73,7 +73,7 @@
   </section>
 
   <section aria-labelledby="profileTitle">
-    <h2 id="profileTitle"><span>02</span>主页名片 · 名字与头像</h2>
+    <h2 id="profileTitle"><span>02</span>主页名片 · 名字、头像与影画</h2>
     <div class="row" style="align-items:flex-start;gap:20px">
       <div class="ava" id="avaPreview" aria-label="头像预览"></div>
       <div class="grow">
@@ -89,6 +89,12 @@
           <small>PNG / JPG / WebP / GIF，≤ 8 MB，建议正方形</small>
         </div>
       </div>
+    </div>
+    <label for="msSec" style="margin-top:16px">影画自动切换间隔（秒，5–3600）</label>
+    <div class="row">
+      <div style="flex:0 1 160px"><input id="msSec" type="number" min="5" max="3600" step="1" inputmode="numeric"></div>
+      <button id="msSave" class="primary" type="button">保存间隔</button>
+      <small>主页影画每隔这么多秒换一张；点影画上的锁可暂停轮换。</small>
     </div>
     <p class="muted">保存后手机主页会在 1 分钟内自动刷新，<b>无需重新导入</b>（需桥接在线）；同时会自动重新构建导入包，保持离线时一致。</p>
     <p id="profileNote" class="note" role="status" aria-live="polite"></p>
@@ -145,6 +151,7 @@
     if (fillInputs) {
       el('pbUrl').value = s.phonebox;
       el('opName').value = s.profile.operator;
+      el('msSec').value = s.profile.mindscapeSeconds;
       el('bridgeUrl').value = s.bridge;
     }
     const box = el('avaPreview');
@@ -191,6 +198,21 @@
       note('profileNote', r.ok ? '名字已保存 ✓ 手机主页将自动更新。' : '名字已保存，但构建失败：\n' + r.output, !r.ok);
     } catch (e) { note('profileNote', e.message, true); }
   });
+
+  function saveInterval() {
+    return busy([el('msSave')], async () => {
+      try {
+        const s = await call('/launcher/api/mindscape', { json: { seconds: el('msSec').value } });
+        render(s); el('msSec').value = s.profile.mindscapeSeconds;
+        note('profileNote', '切换间隔已保存，正在更新导入包…');
+        const r = await rebuildQuiet();
+        note('profileNote', r.ok ? '影画切换间隔已设为 ' + s.profile.mindscapeSeconds + ' 秒 ✓ 手机主页将自动更新。'
+          : '间隔已保存，但构建失败：\n' + r.output, !r.ok);
+      } catch (e) { note('profileNote', e.message, true); }
+    });
+  }
+  el('msSave').onclick = saveInterval;
+  el('msSec').onkeydown = e => { if (e.key === 'Enter') saveInterval(); };
 
   el('avaPick').onclick = () => el('avaFile').click();
   el('avaFile').onchange = () => {

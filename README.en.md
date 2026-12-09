@@ -502,7 +502,7 @@ Drop files into `assets/` (non-SVG media is git-ignored) and list fallback paths
 | `quotaWindow` | `shortest` | Primary quota window: `shortest`, `weekly`, or a label substring |
 | `agents.<key>` | `gemini` / `gpt` / `claude` | Display label, subtitle, and 3 avatar fallback lists |
 | `home.operator` / `home.avatar` | `Zaughter` | Operator pill name and avatar on Home |
-| `home.mindscapeSeconds` | `15` | Artwork rotation interval (seconds) |
+| `home.mindscapeSeconds` | `15` | Artwork rotation interval (seconds, 5–3600); also editable in the launcher's profile section, applied on the phone within a minute |
 | `music.tabs` | Night / Fav labels | Playlist tab titles on Music page |
 | `quotas.lead` / `quotas.threshold` | `gemini` / `30` | Lead agent and remaining-% threshold for rotation hints |
 | `work.pushPrefix` / `work.staleMinutes` | `zzz-task-` / `30` | Push key prefix and staleness window |
