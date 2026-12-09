@@ -355,8 +355,15 @@
   })();
 
   var src = LocalSrc, S = null, loadedId = null, firstLoad = true;
+  // Responses can arrive out of order (a slow /music/state poll sent before a pause lands after it). Only the reply to
+  // the newest request may change the page, so an old "playing" snapshot never restarts a song the user just paused.
+  var reqSeq = 0, appliedSeq = 0;
+  function fresh(p) {
+    var my = ++reqSeq;
+    return p.then(function (s) { if (my < appliedSeq) return null; appliedSeq = my; return s; });
+  }
   function act(a, q) {
-    return src.act(a, q).then(apply).catch(function (e) { showErr('操作失败：' + e.message); });
+    return fresh(src.act(a, q)).then(apply).catch(function (e) { showErr('操作失败：' + e.message); });
   }
   function showErr(t) { $('err').textContent = t || ''; $('err').classList.toggle('zzz-hide', !t); }
 
@@ -408,8 +415,8 @@
         au.addEventListener('loadedmetadata', function once() { au.removeEventListener('loadedmetadata', once); try { au.currentTime = at; } catch (e) {} });
       }
       firstLoad = false;
-      if (s.playing) au.play().catch(function () { reportPlaying(false); });
-    } else if (s.playing && au.paused) au.play().catch(function () {});
+      if (s.playing) au.play().catch(function () { if (loadedId === cur.id) reportPlaying(false); });
+    } else if (s.playing && au.paused && !au.ended) au.play().catch(function () {});
     else if (!s.playing && !au.paused) au.pause();
   }
   function progress(pos, dur) {
@@ -417,24 +424,40 @@
     $('dur').textContent = ZZZ.clock(dur * 1000);
     $('prog').style.width = (dur ? ZZZ.clamp(pos / dur * 100, 0, 100) : 0) + '%';
   }
-  function reportPlaying(p) { if (src === BridgeSrc) BridgeSrc.act('report', { playing: p ? 1 : 0, pos: au.currentTime || 0 }).catch(function () {}); }
+  function reportPlaying(p) {
+    if (S) S.playing = p;
+    if (src === BridgeSrc) act('report', { playing: p ? 1 : 0, pos: au.currentTime || 0 });
+  }
 
   au.addEventListener('timeupdate', function () { if (S && S.engine === 'phone') progress(au.currentTime, au.duration || (S.current && S.current.duration) || 0); });
-  au.addEventListener('play', function () { if (S) apply(S); });
-  au.addEventListener('pause', function () { if (S) apply(S); });
+  // The element is the truth on the phone: a pause from the lock screen, a headset button, a call or another app taking
+  // the audio focus never goes through this page's buttons. Report it, instead of re-applying the old state (which used
+  // to call play() again at once, or on the next state change). End of track is left to 'ended'; a source still loading
+  // (readyState 0) is our own src switch, not the user.
+  function onElementState() {
+    if (!S) return;
+    var p = !au.paused;
+    if (S.engine === 'phone' && p !== !!S.playing && !au.ended && au.readyState > 0) reportPlaying(p);
+    apply(S);
+  }
+  au.addEventListener('play', onElementState);
+  au.addEventListener('pause', onElementState);
   au.addEventListener('ended', function () { if (S && S.current) act('ended', { id: S.current.id }); });
   au.addEventListener('error', function () {
     if (!S || !S.current || !au.getAttribute('src')) return;
     showErr('无法播放《' + S.current.name + '》，已跳过');
     setTimeout(function () { act('ended', { id: S.current.id, skip: 1 }); }, 1200);
   });
-  setInterval(function () { if (S && S.engine === 'phone' && !au.paused) reportPlaying(true); }, 10000);
+  // position heartbeat only: asserting playing=1 here let another open copy of this page (e.g. a live preview on the
+  // PC) restart a song paused on the phone
+  setInterval(function () {
+    if (S && S.engine === 'phone' && !au.paused && src === BridgeSrc) BridgeSrc.act('report', { pos: au.currentTime || 0 }).catch(function () {});
+  }, 10000);
 
   // ------------------------------------------------------------------ controls
   $('toggle').onclick = function () {
     if (S && S.engine === 'phone') {
-      if (au.paused) { au.play().catch(function () {}); } else au.pause();
-      act('report', { playing: au.paused ? 0 : 1, pos: au.currentTime || 0 });
+      if (au.paused) au.play().catch(function () {}); else au.pause(); // the play / pause event reports it
       return;
     }
     act('toggle');
@@ -444,7 +467,7 @@
 
   // ------------------------------------------------------------------ connect
   function connect(tries) {
-    BridgeSrc.state().then(function (s) {
+    fresh(BridgeSrc.state()).then(function (s) {
       src = BridgeSrc; apply(s);
     }, function () {
       if (tries > 0) return setTimeout(function () { connect(tries - 1); }, 2000);
@@ -457,6 +480,6 @@
   setInterval(function () {
     if (src !== BridgeSrc) return;
     if (S && S.engine === 'phone' && Date.now() % 15000 > 1000) return;
-    BridgeSrc.state().then(function (s) { if (!S || s.rev !== S.rev || s.engine === 'pc') apply(s); }).catch(function () {});
+    fresh(BridgeSrc.state()).then(function (s) { if (s && (!S || s.rev !== S.rev || s.engine === 'pc')) apply(s); }).catch(function () {});
   }, 1000);
 </script>
