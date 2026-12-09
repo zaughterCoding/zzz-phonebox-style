@@ -168,6 +168,7 @@
 | **必需** | 横屏安卓手机 + [PhoneBox](https://github.com/ersinkoc/phonebox) | 电脑端 PhoneBox Agent 正常运行（默认 `http://127.0.0.1:8765`） |
 | **必需** | Python **3.9+** | 构建与桥接服务仅使用标准库，零第三方依赖 |
 | **可选** | [ADB (platform-tools)](https://developer.android.com/tools/releases/platform-tools) | USB `adb reverse` 端口映射、主页手机电量遥测 |
+| **推荐** | [Pillow](https://pypi.org/project/pillow/)（`pip install pillow`） | 把超大影画（常见 8–10K、约 20 MB 的 PNG）缩成屏幕尺寸再发给手机，换影画不卡顿；未安装时发送原图 |
 | **可选** | [Node.js 18+](https://nodejs.org) | 运行本地 `NeteaseCloudMusicApi` 辅助进程（接入网易云音乐时必需） |
 | **可选** | [mpv](https://mpv.io) | 启用 `MUSIC_ENGINE=pc` 由电脑出声（手机变为遥控器） |
 | **可选** | Antigravity CLI (`agy`) | PhoneBox 未上报 Antigravity 额度时由桥接服务兜底拉取 |
@@ -423,7 +424,7 @@ local-assets/
 ```
 
 > [!TIP]
-> 以上每一项都是**可选**的，缺哪项就只回退哪项。想用自己的文件名或路径，修改 `theme.config.json` 中对应的候选数组即可（见下文 [替换角色立绘、影画与背景素材](#替换角色立绘影画与背景素材)）。`local-assets/.cover-cache/` 是网易云封面缓存，由桥接服务自动生成，无需手动放置。
+> 以上每一项都是**可选**的，缺哪项就只回退哪项。想用自己的文件名或路径，修改 `theme.config.json` 中对应的候选数组即可（见下文 [替换角色立绘、影画与背景素材](#替换角色立绘影画与背景素材)）。`local-assets/.cover-cache/` 是网易云封面缓存，`local-assets/.scaled-cache/` 是影画的屏幕尺寸副本（安装 Pillow 后自动生成），二者均由桥接服务维护，无需手动放置。
 
 放好素材后无需重新导入，刷新手机页面或等待组件自动轮换即可生效（换了 `theme.config.json` 中的路径才需要重新构建导入）。
 

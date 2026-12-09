@@ -346,32 +346,63 @@
     });
     caption('NEW ERIDU');
   }
-  function show(i) {
-    var back = layers[1 - front], path = list[i];
-    back.onload = function () {
-      if (back.naturalWidth && back.naturalHeight) {
-        $('scr').style.setProperty('--ar', (back.naturalWidth / back.naturalHeight).toFixed(4));
-      }
-      var nextIdx = 1 - front;
+  /*
+   * Mindscapes are often 8-10K pictures. The bridge serves screen-sized copies (?w=, when Pillow is installed; else the
+   * original), the picture is decoded before it is swapped in, and only one load runs at a time: taps during a load
+   * just remember the newest pick, which is shown as soon as the current one is ready. Cancelling a load on every tap
+   * used to leave the picture unchanged and stall the page (and its countdown) on repeated huge decodes.
+   */
+  var MSW = (function () {
+    var px = Math.max(screen.width || 0, screen.height || 0, window.innerWidth || 0) * (window.devicePixelRatio || 1);
+    return px <= 1280 ? 1280 : px <= 1920 ? 1920 : 2560;
+  })();
+  var canScale = false; // the bridge has Pillow: ask for sized copies (else one URL, so the backdrop reuses the download)
+  function msUrl(path, w) { return ZZZ.asset(path) + (canScale ? '?w=' + w : ''); }
+  function decoded(img, url) {
+    return new Promise(function (resolve, reject) {
+      img.onload = function () { if (img.decode) img.decode().then(resolve, resolve); else resolve(); };
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+  var loadingPath = null, wantedPath = null;
+  function show(path) {
+    wantedPath = path;
+    if (loadingPath) return;
+    loadingPath = path; wantedPath = null;
+    var pre = new Image();
+    pre.decoding = 'async';
+    decoded(pre, msUrl(path, MSW)).then(function () {
+      if (wantedPath && list.indexOf(wantedPath) >= 0) return; // a newer pick is waiting: skip this one
+      var nextIdx = 1 - front, back = layers[nextIdx];
+      if (pre.naturalWidth && pre.naturalHeight) $('scr').style.setProperty('--ar', (pre.naturalWidth / pre.naturalHeight).toFixed(4));
+      back.src = pre.src; // already decoded, so the swap itself is cheap
       if (ambLayers[nextIdx]) {
-        ambLayers[nextIdx].src = back.src;
+        ambLayers[nextIdx].src = msUrl(path, 480); // heavily blurred anyway
         ambLayers[nextIdx].classList.add('on');
         if (ambLayers[front]) ambLayers[front].classList.remove('on');
       }
       back.classList.add('on'); layers[front].classList.remove('on'); front = nextIdx;
       $('fb').replaceChildren(); caption(nameOf(path));
-    };
-    back.onerror = function () {
-      list = list.filter(function (p) { return p !== path; }); cur = -1;
-      if (list.length) shuffle(); else { fallbackBg(); ZZZ.suspect(function () { if (!list.length) loadList(); }); }
-    };
-    back.src = ZZZ.asset(path);
+    }, function () {
+      list = list.filter(function (p) { return p !== path; });
+      if (!list.length) { fallbackBg(); ZZZ.suspect(function () { if (!list.length) loadList(); }); }
+      else if (!wantedPath) wantedPath = pick();
+    }).then(function () {
+      loadingPath = null;
+      var next = wantedPath; wantedPath = null;
+      if (next && list.indexOf(next) >= 0) show(next);
+    });
+  }
+  function pick() {
+    var avoid = wantedPath || loadingPath || list[cur], i;
+    do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && list[i] === avoid);
+    return list[i];
   }
   function shuffle() {
     if (!list.length) return;
-    var i;
-    do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === cur);
-    cur = i; show(i);
+    var path = pick();
+    cur = list.indexOf(path); show(path);
     arm();
   }
   // (re)start the auto-rotation from a full SEC cycle; while locked, no timer runs and the picture stays put
@@ -394,6 +425,7 @@
   function loadList() {
     ZZZ.api('/api/local-assets/mindscapes').then(function (r) {
       list = (r && r.files) || [];
+      canScale = !!(r && r.scaled);
       if (list.length) shuffle(); else fallbackBg();
     }, function () {
       if (!layers[front].classList.contains('on')) fallbackBg();

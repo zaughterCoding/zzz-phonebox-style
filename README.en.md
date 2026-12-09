@@ -169,6 +169,7 @@ Cassette futurism × acid street style · a 4-page full-screen theme for [PhoneB
 | **Required** | Landscape Android phone + [PhoneBox](https://github.com/ersinkoc/phonebox) | Desktop PhoneBox agent running (default `http://127.0.0.1:8765`) |
 | **Required** | Python **3.9+** | Standard library only for build & bridge — no `pip install` |
 | **Optional** | [ADB (platform-tools)](https://developer.android.com/tools/releases/platform-tools) | USB `adb reverse` forwarding and phone battery telemetry |
+| **Recommended** | [Pillow](https://pypi.org/project/pillow/) (`pip install pillow`) | Shrinks huge mindscapes (often 8–10K PNGs of ~20 MB) to screen size before they reach the phone, so switching stays smooth; without it the originals are sent |
 | **Optional** | [Node.js 18+](https://nodejs.org) | Local `NeteaseCloudMusicApi` sidecar (required for NetEase Music) |
 | **Optional** | [mpv](https://mpv.io) | Play audio on PC (`MUSIC_ENGINE=pc`) while using the phone as a remote |
 | **Optional** | Antigravity CLI (`agy`) | Fallback provider when PhoneBox has no Antigravity quota data |
@@ -424,7 +425,7 @@ local-assets/
 ```
 
 > [!TIP]
-> Every item is **optional** — only the missing ones fall back. To use your own file names or paths, edit the matching candidate arrays in `theme.config.json` (see [Replacing Portraits, Artwork & Backgrounds](#replacing-portraits-artwork--backgrounds) below). `local-assets/.cover-cache/` is the NetEase cover cache and is created automatically by the bridge.
+> Every item is **optional** — only the missing ones fall back. To use your own file names or paths, edit the matching candidate arrays in `theme.config.json` (see [Replacing Portraits, Artwork & Backgrounds](#replacing-portraits-artwork--backgrounds) below). `local-assets/.cover-cache/` is the NetEase cover cache and `local-assets/.scaled-cache/` holds screen-sized mindscape copies (made once Pillow is installed); the bridge maintains both.
 
 Once the files are in place there's nothing to re-import: reload the phone page or wait for the next rotation. Only changing paths in `theme.config.json` needs a rebuild and re-import.
 
