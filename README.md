@@ -32,7 +32,7 @@
 
 <br>
 
-<img src="docs/images/overview.jpg" alt="zzz-phonebox-style 四页实机总览：主页终端 / 三人小队能量槽 / 唱针音像店 / HDD 委托板" width="100%">
+<img src="docs/images/poster-overview.jpg" alt="zzz-phonebox-style 四页实机总览：主页终端 / 三人小队能量槽 / 唱针音像店 / HDD 委托板" width="720">
 
 <sub>▲ 实机预览总览：<b>01 主页终端</b> · <b>02 三人小队能量槽</b> · <b>03 唱针音像店（网易云）</b> · <b>04 HDD 委托任务板</b></sub>
 
@@ -99,22 +99,22 @@
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/images/home.jpg" alt="ZZZ Home 新艾利都终端">
+      <img src="docs/images/poster-home.jpg" alt="ZZZ Home 新艾利都终端">
       <br><sub><b>01 · ZZZ Home（主页终端）</b>：左侧月度票根时钟 + 天气，右侧全幅影画轮播，顶栏实时显示电量等级与三 AI 额度</sub>
     </td>
     <td width="50%">
-      <img src="docs/images/quotas.jpg" alt="ZZZ Quotas 三人小队能量槽">
+      <img src="docs/images/poster-quotas.jpg" alt="ZZZ Quotas 三人小队能量槽">
       <br><sub><b>02 · ZZZ Quotas（能量槽）</b>：战斗 HUD 血条（5h）+ 能量条（7d）、三角色斜切展台、重置倒计时与主力自动路由</sub>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/images/music.jpg" alt="ZZZ Music 唱针音像店">
+      <img src="docs/images/poster-music.jpg" alt="ZZZ Music 唱针音像店">
       <br><sub><b>03 · ZZZ Music（音像店）</b>：接入网易云真实歌单与本地封面缓存，点击任意外圈唱片即刻切歌，中央黑胶同步旋转</sub>
     </td>
     <td width="50%">
-      <img src="docs/images/work.jpg" alt="ZZZ Work HDD 委托任务卡">
-      <br><sub><b>04 · ZZZ Work（委托板）</b>：Claude 等待审查时顶栏自动切为橙色 <code>ACTION</code> 告警横幅，逐行显示任务进度</sub>
+      <img src="docs/images/poster-work.jpg" alt="ZZZ Work HDD 委托任务卡">
+      <br><sub><b>04 · ZZZ Work（委托板）</b>：实时显示三 AI 协同阶段、进度条与耗时，顶栏按状态自动切换 <code>IDLE / RUNNING / ACTION / ERROR</code> 横幅</sub>
     </td>
   </tr>
 </table>
@@ -219,7 +219,7 @@
 
 ### 第 3 步：在启动器里配置名字、头像与 PhoneBox 地址
 
-<p align="center"><img src="docs/images/launcher.jpg" alt="新艾利都 · 启动器页面" width="760"></p>
+<p align="center"><img src="docs/images/poster-launcher.jpg" alt="新艾利都 · 启动器页面" width="640"></p>
 
 打开启动器后，先确认顶部「桥接」徽标显示为绿色的 **在线 :37280**，然后按顺序操作：
 
